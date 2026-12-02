@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Camera, Plus, Trash2 } from 'lucide-react';
 import { useDB, mutate } from '../../lib/store';
-import { tr, LANG_LABEL } from '../../lib/i18n';
+import { asLang, tr, LANG_LABEL } from '../../lib/i18n';
+import { templatesFor } from '../../lib/templates';
 import { rupee, weekdayName } from '../../lib/format';
 import { salonOf } from '../../lib/selectors';
 import { Field, Page, SalonLogo, Seg, ToggleRow, toast } from '../../components/ui';
@@ -34,9 +35,24 @@ export default function OwnerSettings() {
     });
 
   const save = () => {
+    const oldLang = asLang(saved.defaultLang);
+    const newLang = asLang(s.defaultLang);
     mutate((d) => {
       const i = d.salons.findIndex((x) => x.id === d.salonId);
-      if (i >= 0) d.salons[i] = { ...s, billSeq: d.salons[i].billSeq };
+      if (i >= 0) d.salons[i] = { ...s, defaultLang: newLang, billSeq: d.salons[i].billSeq };
+      if (oldLang !== newLang) {
+        // Switch the message templates the owner has not edited to the new language.
+        const before = new Map(templatesFor(oldLang).map((t) => [t.id, t]));
+        const after = new Map(templatesFor(newLang).map((t) => [t.id, t]));
+        for (const t of d.templates) {
+          const o = before.get(t.id);
+          const n = after.get(t.id);
+          if (o && n && t.text === o.text) {
+            t.text = n.text;
+            t.label = n.label;
+          }
+        }
+      }
     });
     toast(tr('Settings save ho gayi', 'सेटिंग्स सेव हो गईं', 'Settings saved'));
   };
@@ -216,9 +232,9 @@ export default function OwnerSettings() {
         <div className="tiny faint">{tr('"Kitne din baad wapas aaye" har service par Services mein set hota hai.', '"कितने दिन बाद वापस आए" हर सर्विस पर Services में सेट होता है।', '"Come back after X days" is set per service under Services.')}</div>
       </Group>
 
-      <Group title={tr('Bhasha', 'भाषा', 'Language')}>
-        <Seg<Lang> value={s.defaultLang} onChange={(v) => set((x) => (x.defaultLang = v))} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
-        <div className="tiny faint">{tr('Naye customers ke liye default. Customer apni profile se badal sakte hain.', 'नए ग्राहकों के लिए डिफ़ॉल्ट। ग्राहक अपनी प्रोफ़ाइल से बदल सकते हैं।', 'Default for new customers. Customers can change it in their profile.')}</div>
+      <Group title={tr('', 'WhatsApp संदेशों की भाषा', 'Language of WhatsApp messages')}>
+        <Seg<Lang> value={asLang(s.defaultLang)} onChange={(v) => set((x) => (x.defaultLang = v))} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
+        <div className="tiny faint">{tr('', 'ग्राहकों को जाने वाले बिल, रिमाइंडर और ऑफ़र इसी भाषा में होंगे। ऐप की अपनी भाषा "More" में बदलें।', 'Bills, reminders and offers sent to customers use this language. Change your own app language under "More".')}</div>
       </Group>
 
       <Group title="GST">

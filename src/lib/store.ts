@@ -22,8 +22,8 @@ import { mostTakenWithFromBills } from './selectors';
 import { addDays, startOfDay } from './format';
 import { cleanPhone, uid } from './util';
 import { defaultCombos, defaultServices, defaultTemplates, newSalon, slugify } from './defaults';
-import { STOP_LINE } from './templates';
-import { tr } from './i18n';
+import { stopLine } from './templates';
+import { asLang, tr } from './i18n';
 
 // ───────────────────────── How data flows ─────────────────────────
 // Firestore is the source of truth. After login we look up which salons this
@@ -43,7 +43,10 @@ interface Prefs {
 const PREFS_KEY = 'baarbaar-prefs';
 let prefs: Prefs = (() => {
   try {
-    return JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Prefs;
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || '{}') as Prefs;
+    // Hinglish was removed: anyone who had it chooses Hindi or English again.
+    if (p.lang !== 'hi' && p.lang !== 'en') delete p.lang;
+    return p;
   } catch {
     return {};
   }
@@ -113,7 +116,7 @@ let session: Session = {
   joinSlug: prefs.joinSlug,
   joinRef: prefs.joinRef,
 };
-let db: DB = emptyDB(prefs.lang ?? 'hinglish');
+let db: DB = emptyDB(prefs.lang ?? 'en');
 
 const subs = new Set<() => void>();
 function emit() {
@@ -554,13 +557,14 @@ export async function registerSalon(input: { name: string; city: string; address
     slug = `${base}-${Math.floor(Math.random() * 900 + 100)}`;
   }
   const sid = uid('sal');
-  const salon = newSalon({ id: sid, slug, name: input.name.trim(), city: input.city.trim(), address: input.address.trim(), ownerName: input.ownerName.trim(), ownerPhone: me, now: new Date() });
+  const lang = asLang(db.ui.lang);
+  const salon = newSalon({ id: sid, slug, name: input.name.trim(), city: input.city.trim(), address: input.address.trim(), ownerName: input.ownerName.trim(), ownerPhone: me, lang, now: new Date() });
   const b = writeBatch(fs);
   b.set(doc(fs, 'salons', sid), salon);
   b.set(doc(fs, 'slugs', slug), { salonId: sid });
   for (const s of defaultServices(sid)) b.set(doc(fs, 'salons', sid, 'services', s.id), s);
   for (const c of defaultCombos(sid)) b.set(doc(fs, 'salons', sid, 'combos', c.id), c);
-  for (const t of defaultTemplates(sid)) b.set(doc(fs, 'salons', sid, 'templates', t.id), t);
+  for (const t of defaultTemplates(sid, lang)) b.set(doc(fs, 'salons', sid, 'templates', t.id), t);
   b.set(doc(fs, 'people', me, 'links', `${sid}_owner`), { salonId: sid, role: 'owner', salonName: salon.name });
   await b.commit();
   const link: Link = { id: `${sid}_owner`, salonId: sid, role: 'owner', salonName: salon.name };
@@ -633,7 +637,7 @@ export async function joinSalon(sid: ID, input: { name: string; gender: Customer
         .replace('{packPay}', pack ? String(pack.pay) : '')
         .replace('{packGet}', pack ? String(pack.get) : '')
         .replace('{link}', location.href.split('#')[0]);
-      const m: Message = { id: uid('msg'), salonId: sid, customerId: me, toName: c.name, toPhone: c.phone, kind: 'welcome', channel: 'whatsapp', text: text + STOP_LINE, createdAt: now, status: 'queued' };
+      const m: Message = { id: uid('msg'), salonId: sid, customerId: me, toName: c.name, toPhone: c.phone, kind: 'welcome', channel: 'whatsapp', text: text + stopLine(asLang(salonSnap.data().defaultLang)), createdAt: now, status: 'queued' };
       b.set(doc(fs, 'salons', sid, 'messages', m.id), m);
     }
   }

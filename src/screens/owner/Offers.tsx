@@ -8,7 +8,8 @@ import { addDays, dayKey, fmtDate, fmtHour, weekdayName } from '../../lib/format
 import { birthdayThisMonth, customersOf, isBirthdayToday, offersOf, salonOf } from '../../lib/selectors';
 import { sendBirthdayGifts, sendOffer, sendWinBack, winBackTargets } from '../../lib/actions';
 import { Badge, Field, Page, Seg, Sheet, Toggle, ToggleRow, toast } from '../../components/ui';
-import { SAMPLE_VARS, STOP_LINE } from '../../lib/templates';
+import { SAMPLE_VARS, stopLine } from '../../lib/templates';
+import { asLang } from '../../lib/i18n';
 import { fill, uid } from '../../lib/util';
 import type { HappyHour, Offer, Salon, Template } from '../../lib/types';
 
@@ -300,6 +301,7 @@ function OfferSheet({ value, onClose }: { value: Offer | null; onClose: () => vo
 }
 
 function TemplateSheet({ value, onClose }: { value: Template | null; onClose: () => void }) {
+  const db = useDB();
   const [x, setX] = useState<Template | null>(value);
   const [last, setLast] = useState<Template | null>(value);
   if (value !== last) {
@@ -307,7 +309,7 @@ function TemplateSheet({ value, onClose }: { value: Template | null; onClose: ()
     setX(value);
   }
   if (!x) return null;
-  const preview = fill(x.text, SAMPLE_VARS) + (x.key === 'summary' ? '' : STOP_LINE);
+  const preview = fill(x.text, SAMPLE_VARS) + (x.key === 'summary' ? '' : stopLine(asLang(salonOf(db).defaultLang)));
   return (
     <Sheet open={!!value} title={x.label} onClose={onClose}>
       <Field label={tr('Message', 'संदेश', 'Message')} hint={tr('Badalne wali cheezein: {name} {slot} {balance} {days} {salon} …', 'बदलने वाली चीज़ें: {name} {slot} {balance} {days} {salon} …', 'Placeholders: {name} {slot} {balance} {days} {salon} …')}>

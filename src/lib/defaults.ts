@@ -1,5 +1,6 @@
 import type { Combo, Gender, ID, Salon, Service, Template } from './types';
-import { REMINDER_TEMPLATES, SYSTEM_TEMPLATES } from './templates';
+import { templatesFor } from './templates';
+import type { Lang } from './types';
 
 // What a new salon starts with. The owner can edit, add or delete all of it.
 
@@ -51,15 +52,15 @@ export function defaultCombos(salonId: ID): Combo[] {
   ];
 }
 
-export function defaultTemplates(salonId: ID): (Template & { salonId: ID })[] {
-  return [...REMINDER_TEMPLATES, ...SYSTEM_TEMPLATES].map((t) => ({ ...t, salonId }));
+export function defaultTemplates(salonId: ID, lang: Lang): (Template & { salonId: ID })[] {
+  return templatesFor(lang).map((t) => ({ ...t, salonId }));
 }
 
 export function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 }
 
-export function newSalon(input: { id: ID; slug: string; name: string; city: string; address: string; ownerName: string; ownerPhone: string; now: Date }): Salon {
+export function newSalon(input: { id: ID; slug: string; name: string; city: string; address: string; ownerName: string; ownerPhone: string; lang: Lang; now: Date }): Salon {
   const initials =
     input.name
       .split(/\s+/)
@@ -96,7 +97,7 @@ export function newSalon(input: { id: ID; slug: string; name: string; city: stri
     bonusExpiry: { enabled: true, months: 6 },
     referral: { friendDiscount: 50, reward: 100, monthlyLimit: 5 },
     reminders: { enabled: true, fromHour: 10, toHour: 20, gapDays: 7, maxUnanswered: 3 },
-    defaultLang: 'hinglish',
+    defaultLang: input.lang,
     gst: { enabled: false, gstin: '', rate: 18, inclusive: true },
     billPrefix: initials,
     billSeq: 0,

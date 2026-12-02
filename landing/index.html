@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="hi-IN">
+<html lang="en-IN">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#4338ca" />
-    <title>BaarBaar — Salon ka wallet, reminder aur billing app</title>
-    <meta name="description" content="Har walk-in customer ko regular banao. Prepaid wallet, WhatsApp reminders, referral aur 30 second billing — ek app mein. Download nahi, sirf QR scan." />
+    <title>BaarBaar — Wallet, reminders and billing for salons</title>
+    <meta name="description" content="Turn every walk-in into a regular. Prepaid wallet, WhatsApp reminders, referrals and 30-second billing in one app. No download — customers just scan a QR. In Hindi and English." />
     <link rel="icon" type="image/svg+xml" href="app/icon.svg" />
     <script>
       // Old links (…/Hair-salon/#/c/home?salon=…) now open the app at …/Hair-salon/app/
@@ -154,47 +154,46 @@
           BaarBaar
         </a>
         <select id="lang" aria-label="Language / भाषा">
-          <option value="hinglish">Hinglish</option>
           <option value="hi">हिंदी</option>
           <option value="en">English</option>
         </select>
-        <a class="btn primary small" href="app/"><span data-t="login">Login</span></a>
+        <a class="btn primary small" href="app/"><span data-t="login">Log in</span></a>
       </div>
     </header>
 
     <main>
       <section class="wrap hero">
         <div>
-          <span class="kicker"><span aria-hidden="true">✂️</span> <span data-t="kicker">Salons aur barbershops ke liye</span></span>
-          <h1 data-t="h1" data-html>Har walk-in customer ko <em>regular</em> banao</h1>
-          <p class="lead" data-t="lead">Prepaid wallet, WhatsApp reminders, referral aur 30 second ki billing — sab ek app mein. Customer ko kuch download nahi karna, bas counter ka QR scan karna hai.</p>
+          <span class="kicker"><span aria-hidden="true">✂️</span> <span data-t="kicker">For salons and barbershops</span></span>
+          <h1 data-t="h1" data-html>Turn every walk-in into a <em>regular</em></h1>
+          <p class="lead" data-t="lead">Prepaid wallet, WhatsApp reminders, referrals and 30-second billing — all in one app. Customers download nothing; they just scan the QR at your counter.</p>
           <div class="cta">
-            <a class="btn primary big" href="app/" data-t="start">Apna salon jodo</a>
-            <a class="btn ghost big" href="#kaise" data-t="how">Kaise kaam karta hai</a>
+            <a class="btn primary big" href="app/" data-t="start">Add your salon</a>
+            <a class="btn ghost big" href="#kaise" data-t="how">How it works</a>
           </div>
           <ul class="ticks">
-            <li data-t="t1">Hindi, English, Hinglish</li>
-            <li data-t="t2">Sasta phone, slow internet par bhi</li>
-            <li data-t="t3">Paisa seedha aapke UPI mein</li>
+            <li data-t="t1">Hindi and English</li>
+            <li data-t="t2">Works on budget phones and slow internet</li>
+            <li data-t="t3">Money goes straight to your UPI</li>
           </ul>
         </div>
 
         <div class="phone" role="img" aria-label="App on a phone: wallet balance and a WhatsApp reminder">
           <div class="screen">
-            <div class="scr-top"><span class="logo">AS</span> <span data-t="ph_salon">Aapka Salon</span></div>
+            <div class="scr-top"><span class="logo">AS</span> <span data-t="ph_salon">Your Salon</span></div>
             <div class="wallet">
               <small data-t="ph_wallet">Wallet balance</small>
               <b>₹1,250</b>
-              <span class="split" data-t="ph_split">Jama ₹1,000 · Bonus ₹250</span>
+              <span class="split" data-t="ph_split">Paid ₹1,000 · Bonus ₹250</span>
             </div>
             <div class="due">
-              <strong data-t="ph_due">Aapka next haircut 3 din mein due hai</strong>
-              <span data-t="ph_slots">Aaj ke khaali slot</span>
+              <strong data-t="ph_due">Your next haircut is due in 3 days</strong>
+              <span data-t="ph_slots">Today's free slots</span>
               <div class="slots"><span>5 pm</span><span>5:30 pm</span><span>7 pm</span></div>
             </div>
             <div class="bubble">
               <span class="from">WhatsApp</span>
-              <span data-t="ph_msg">Rahul ji, 25 din ho gaye! Baal bol rahe hain: ab toh cut karwa do 😄</span>
+              <span data-t="ph_msg">Rahul ji, 25 days already! Your hair says: time for a cut 😄</span>
               <span class="book" data-t="ph_book">Book now →</span>
             </div>
           </div>
@@ -203,23 +202,23 @@
 
       <section class="band tint">
         <div class="wrap">
-          <h2 class="sec-title" data-t="c_title">Customer baar-baar kyun aayega?</h2>
-          <p class="sec-lead" data-t="c_lead">Aaj customer ek baar aata hai aur salon ke paas uska koi record nahi hota. BaarBaar har visit ko agli visit se jod deta hai.</p>
+          <h2 class="sec-title" data-t="c_title">Why customers keep coming back</h2>
+          <p class="sec-lead" data-t="c_lead">Today a customer comes once and the salon keeps no record. BaarBaar links every visit to the next one.</p>
           <div class="grid3">
             <div class="card">
               <div class="ico">💰</div>
               <h3 data-t="f1_t">Prepaid wallet</h3>
-              <p data-t="f1_p">₹500 do, ₹550 ki service lo. Pehle se paisa jama ho to customer kahin aur nahi jaata. Paisa sirf aapke salon mein chalta hai.</p>
+              <p data-t="f1_p">Pay ₹500, get ₹550 of services. With money already in the wallet, customers don’t go elsewhere. It works only at your salon.</p>
             </div>
             <div class="card">
               <div class="ico green">🔔</div>
               <h3 data-t="f2_t">Smart reminders</h3>
-              <p data-t="f2_p">Haircut ke 25 din baad WhatsApp: "Aaj shaam 6 baje ka slot khaali hai". Ek tap mein booking. Hafte mein ek se zyada nahi.</p>
+              <p data-t="f2_p">25 days after a haircut, a WhatsApp: "a 6 pm slot is free today". One tap to book. Never more than one a week.</p>
             </div>
             <div class="card">
               <div class="ico saffron">🎁</div>
-              <h3 data-t="f3_t">Refer karo, kamao</h3>
-              <p data-t="f3_p">Dost ko pehli visit par ₹50 off, bhejne wale ko ₹100 wallet mein. Naye customer apne aap aate hain.</p>
+              <h3 data-t="f3_t">Refer and earn</h3>
+              <p data-t="f3_p">The friend gets ₹50 off their first visit, the customer who sent them gets ₹100 in the wallet. New customers come by themselves.</p>
             </div>
           </div>
         </div>
@@ -228,87 +227,87 @@
       <section class="band">
         <div class="wrap owner">
           <div>
-            <h2 class="sec-title" data-t="o_title">Owner ke liye poora hisaab, ek screen par</h2>
-            <p class="sec-lead" data-t="o_lead">Aaj kitna kamaya, kaun sa barber kitna laaya, kaun se customer 60 din se nahi aaye — sab apne aap.</p>
-            <div class="summary"><small data-t="o_sum_from">Har shaam WhatsApp par</small><span data-t="o_sum">Aaj ki kamai: ₹8,450 | 31 customers | 6 new</span></div>
+            <h2 class="sec-title" data-t="o_title">Every number the owner needs, on one screen</h2>
+            <p class="sec-lead" data-t="o_lead">What you earned today, what each barber brought in, which customers haven’t come in 60 days — all automatic.</p>
+            <div class="summary"><small data-t="o_sum_from">Every evening on WhatsApp</small><span data-t="o_sum">Today's earnings: ₹8,450 | 31 customers | 6 new</span></div>
           </div>
           <div class="feat">
-            <div><b data-t="o1_t">30 second billing</b><span data-t="o1_p">Number daalo, "pichhli baar jaisa", bill. Cash, UPI, card ya wallet.</span></div>
-            <div><b data-t="o2_t">Asli UPI QR</b><span data-t="o2_p">Bill ki rakam ke saath QR. Paisa seedha aapke bank mein.</span></div>
-            <div><b data-t="o3_t">Barber commission</b><span data-t="o3_p">Har barber ki kamai aur commission apne aap.</span></div>
-            <div><b data-t="o4_t">Bheed ka samay</b><span data-t="o4_p">Kaunse ghante khaali rehte hain — wahan happy hour lagao.</span></div>
-            <div><b data-t="o5_t">Kharcha aur munafa</b><span data-t="o5_p">Kiraya, salary, bijli jodo — mahine ka munafa dekho.</span></div>
-            <div><b data-t="o6_t">GST bill</b><span data-t="o6_p">GSTIN ke saath series mein bill number.</span></div>
+            <div><b data-t="o1_t">30-second billing</b><span data-t="o1_p">Type the number, "same as last time", bill. Cash, UPI, card or wallet.</span></div>
+            <div><b data-t="o2_t">Real UPI QR</b><span data-t="o2_p">A QR with the bill amount. Money goes straight to your bank.</span></div>
+            <div><b data-t="o3_t">Barber commission</b><span data-t="o3_p">Each barber’s earnings and commission, automatically.</span></div>
+            <div><b data-t="o4_t">Busy hours</b><span data-t="o4_p">See your empty hours — put a happy-hour offer there.</span></div>
+            <div><b data-t="o5_t">Expenses and profit</b><span data-t="o5_p">Add rent, salaries, power — see the month’s profit.</span></div>
+            <div><b data-t="o6_t">GST bills</b><span data-t="o6_p">Bill numbers in series, with your GSTIN.</span></div>
           </div>
         </div>
       </section>
 
       <section class="band tint" id="kaise">
         <div class="wrap">
-          <h2 class="sec-title" data-t="s_title">Shuru karna 10 minute ka kaam</h2>
+          <h2 class="sec-title" data-t="s_title">Up and running in 10 minutes</h2>
           <div class="steps">
-            <div class="step"><h3 data-t="s1_t">Salon register karo</h3><p data-t="s1_p">Apne mobile number se login karo, salon ka naam aur pata daalo. Services aur rate pehle se bhare milte hain.</p></div>
-            <div class="step"><h3 data-t="s2_t">Barbers jodo, QR lagao</h3><p data-t="s2_p">Barbers ka number jodo. App ka QR print karke counter par lagao.</p></div>
-            <div class="step"><h3 data-t="s3_t">Customer khud judte hain</h3><p data-t="s3_p">Customer QR scan karke apne number se judta hai. Wallet, reminders aur referral apne aap chalte hain.</p></div>
+            <div class="step"><h3 data-t="s1_t">Register your salon</h3><p data-t="s1_p">Log in with your mobile number, add the salon’s name and address. Services and prices come pre-filled.</p></div>
+            <div class="step"><h3 data-t="s2_t">Add barbers, put up the QR</h3><p data-t="s2_p">Add your barbers’ numbers. Print the app’s QR and put it on the counter.</p></div>
+            <div class="step"><h3 data-t="s3_t">Customers join by themselves</h3><p data-t="s3_p">Customers scan the QR and join with their number. Wallet, reminders and referrals run by themselves.</p></div>
           </div>
         </div>
       </section>
 
       <section class="band">
         <div class="wrap">
-          <h2 class="sec-title" data-t="r_title">Ek link, teen tarah ke log</h2>
-          <p class="sec-lead" data-t="r_lead">Sab apne number aur OTP se login karte hain. App khud samajh jaati hai kaun hai, aur wahi screen kholti hai.</p>
+          <h2 class="sec-title" data-t="r_title">One link, three kinds of people</h2>
+          <p class="sec-lead" data-t="r_lead">Everyone logs in with their number and OTP. The app knows who they are and opens the right screen.</p>
           <div class="grid3 roles">
             <div class="card">
               <h3 data-t="r1_t">Owner</h3>
               <ul>
-                <li data-t="r1_a">Dashboard aur saari kamai</li>
-                <li data-t="r1_b">Billing, rate, offers</li>
-                <li data-t="r1_c">Staff aur kharche</li>
+                <li data-t="r1_a">Dashboard and all earnings</li>
+                <li data-t="r1_b">Billing, prices, offers</li>
+                <li data-t="r1_c">Staff and expenses</li>
               </ul>
             </div>
             <div class="card">
               <h3 data-t="r2_t">Barber</h3>
               <ul>
-                <li data-t="r2_a">Sirf apni bookings</li>
-                <li data-t="r2_b">Apni kamai aur commission</li>
-                <li data-t="r2_c">Line se agla customer bulana</li>
+                <li data-t="r2_a">Only their own bookings</li>
+                <li data-t="r2_b">Their earnings and commission</li>
+                <li data-t="r2_c">Call the next customer from the queue</li>
               </ul>
             </div>
             <div class="card">
               <h3 data-t="r3_t">Customer</h3>
               <ul>
-                <li data-t="r3_a">Wallet aur bachat</li>
-                <li data-t="r3_b">Slot booking, walk-in line</li>
-                <li data-t="r3_c">Refer karke ₹100</li>
+                <li data-t="r3_a">Wallet and savings</li>
+                <li data-t="r3_b">Slot booking, walk-in queue</li>
+                <li data-t="r3_c">₹100 for each referral</li>
               </ul>
             </div>
           </div>
           <div class="safe">
-            <div><b data-t="g1_t">Har salon alag</b><span data-t="g1_p">Ek salon doosre ka data kabhi nahi dekh sakta.</span></div>
-            <div><b data-t="g2_t">Sirf apna data</b><span data-t="g2_p">Customer aur barber sirf apni cheezein dekhte hain.</span></div>
-            <div><b data-t="g3_t">Wallet surakshit</b><span data-t="g3_p">Sirf owner paisa jod ya kam kar sakta hai, har badlav ka record.</span></div>
-            <div><b data-t="g4_t">Paisa aapke paas</b><span data-t="g4_p">UPI seedha aapke account mein, beech mein koi nahi.</span></div>
+            <div><b data-t="g1_t">Every salon separate</b><span data-t="g1_p">No salon can ever see another salon’s data.</span></div>
+            <div><b data-t="g2_t">Only your own data</b><span data-t="g2_p">Customers and barbers see only their own things.</span></div>
+            <div><b data-t="g3_t">Wallet protected</b><span data-t="g3_p">Only the owner can add or deduct money, and every change is recorded.</span></div>
+            <div><b data-t="g4_t">Money stays with you</b><span data-t="g4_p">UPI goes straight to your account, nobody in between.</span></div>
           </div>
         </div>
       </section>
 
       <section class="band tint">
         <div class="wrap">
-          <h2 class="sec-title" data-t="q_title">Aksar puchhe jaane wale sawaal</h2>
-          <details><summary data-t="q1">Customer ko app download karni padegi?</summary><p data-t="a1">Nahi. Customer counter ka QR scan karta hai aur link khul jata hai. Chahe to "Add to Home screen" karke app ki tarah rakh sakta hai.</p></details>
-          <details><summary data-t="q2">Kya yeh Hindi mein chalta hai?</summary><p data-t="a2">Haan. Hindi, English aur Hinglish — har koi apni bhasha chun sakta hai.</p></details>
-          <details><summary data-t="q3">Wallet ka paisa kahan jata hai?</summary><p data-t="a3">Seedha aapke paas — cash ya aapke UPI mein. Wallet sirf aapke salon mein chalta hai: na cash nikalna, na transfer.</p></details>
-          <details><summary data-t="q4">Kitne barbers jod sakte hain?</summary><p data-t="a4">Jitne chahein. Har barber apne number se login karke sirf apna kaam dekhta hai.</p></details>
-          <details><summary data-t="q5">Internet kam ho to?</summary><p data-t="a5">App halki hai aur ek baar khulne ke baad phone mein save rehti hai, isliye slow internet par bhi chalti hai.</p></details>
+          <h2 class="sec-title" data-t="q_title">Common questions</h2>
+          <details><summary data-t="q1">Do customers have to download an app?</summary><p data-t="a1">No. They scan the QR at the counter and the link opens. They can "Add to Home screen" to keep it like an app.</p></details>
+          <details><summary data-t="q2">Does it work in Hindi?</summary><p data-t="a2">Yes. Hindi and English — everyone picks their own language.</p></details>
+          <details><summary data-t="q3">Where does wallet money go?</summary><p data-t="a3">Straight to you — cash or your UPI. The wallet works only at your salon: no cash-out, no transfer.</p></details>
+          <details><summary data-t="q4">How many barbers can I add?</summary><p data-t="a4">As many as you like. Each barber logs in with their number and sees only their own work.</p></details>
+          <details><summary data-t="q5">What if the internet is slow?</summary><p data-t="a5">The app is light and stays saved on the phone after the first visit, so it works on slow internet too.</p></details>
         </div>
       </section>
 
       <section class="band final">
         <div class="wrap">
-          <h2 class="sec-title" data-t="end_title">Aaj se har customer ko yaad rakho</h2>
-          <p data-t="end_p">Apne mobile number se login karo aur 2 minute mein apna salon banao.</p>
-          <a class="btn big" href="app/" data-t="start2">Apna salon jodo</a>
+          <h2 class="sec-title" data-t="end_title">Start remembering every customer today</h2>
+          <p data-t="end_p">Log in with your mobile number and set up your salon in 2 minutes.</p>
+          <a class="btn big" href="app/" data-t="start2">Add your salon</a>
         </div>
       </section>
     </main>
@@ -316,7 +315,7 @@
     <footer>
       <div class="wrap">
         <span>© <span id="yr"></span> BaarBaar</span>
-        <span><a href="app/" data-t="footer_app">App kholo</a></span>
+        <span><a href="app/" data-t="footer_app">Open the app</a></span>
       </div>
     </footer>
 
@@ -334,7 +333,7 @@
           start: ['Apna salon jodo', 'अपना सैलून जोड़ें', 'Add your salon'],
           start2: ['Apna salon jodo', 'अपना सैलून जोड़ें', 'Add your salon'],
           how: ['Kaise kaam karta hai', 'कैसे काम करता है', 'How it works'],
-          t1: ['Hindi, English, Hinglish', 'हिंदी, English, Hinglish', 'Hindi, English, Hinglish'],
+          t1: ['', 'हिंदी और English', 'Hindi and English'],
           t2: ['Sasta phone, slow internet par bhi', 'सस्ते फ़ोन और धीमे इंटरनेट पर भी', 'Works on budget phones and slow internet'],
           t3: ['Paisa seedha aapke UPI mein', 'पैसा सीधे आपके UPI में', 'Money goes straight to your UPI'],
           ph_salon: ['Aapka Salon', 'आपका सैलून', 'Your Salon'],
@@ -421,7 +420,7 @@
           q1: ['Customer ko app download karni padegi?', 'क्या ग्राहक को ऐप डाउनलोड करनी पड़ेगी?', 'Do customers have to download an app?'],
           a1: ['Nahi. Customer counter ka QR scan karta hai aur link khul jata hai. Chahe to "Add to Home screen" karke app ki tarah rakh sakta hai.', 'नहीं। ग्राहक काउंटर का QR स्कैन करता है और लिंक खुल जाता है। चाहे तो "Add to Home screen" करके ऐप की तरह रख सकता है।', 'No. They scan the QR at the counter and the link opens. They can "Add to Home screen" to keep it like an app.'],
           q2: ['Kya yeh Hindi mein chalta hai?', 'क्या यह हिंदी में चलता है?', 'Does it work in Hindi?'],
-          a2: ['Haan. Hindi, English aur Hinglish — har koi apni bhasha chun sakta hai.', 'हाँ। हिंदी, English और Hinglish — हर कोई अपनी भाषा चुन सकता है।', 'Yes. Hindi, English and Hinglish — everyone picks their own language.'],
+          a2: ['', 'हाँ। हिंदी और English — हर कोई अपनी भाषा चुन सकता है।', 'Yes. Hindi and English — everyone picks their own language.'],
           q3: ['Wallet ka paisa kahan jata hai?', 'वॉलेट का पैसा कहाँ जाता है?', 'Where does wallet money go?'],
           a3: ['Seedha aapke paas — cash ya aapke UPI mein. Wallet sirf aapke salon mein chalta hai: na cash nikalna, na transfer.', 'सीधे आपके पास — कैश या आपके UPI में। वॉलेट सिर्फ़ आपके सैलून में चलता है: न कैश निकालना, न ट्रांसफ़र।', 'Straight to you — cash or your UPI. The wallet works only at your salon: no cash-out, no transfer.'],
           q4: ['Kitne barbers jod sakte hain?', 'कितने बार्बर जोड़ सकते हैं?', 'How many barbers can I add?'],
@@ -432,11 +431,11 @@
           end_p: ['Apne mobile number se login karo aur 2 minute mein apna salon banao.', 'अपने मोबाइल नंबर से लॉगिन करें और 2 मिनट में अपना सैलून बनाएँ।', 'Log in with your mobile number and set up your salon in 2 minutes.'],
           footer_app: ['App kholo', 'ऐप खोलें', 'Open the app'],
         };
-        const IDX = { hinglish: 0, hi: 1, en: 2 };
+        const IDX = { hi: 1, en: 2 };
         const KEY = 'baarbaar-prefs'; // shared with the app, so it opens in the same language
         const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
         const apply = (lang) => {
-          const i = IDX[lang] ?? 0;
+          const i = IDX[lang] ?? 2;
           document.querySelectorAll('[data-t]').forEach((el) => {
             const row = T[el.getAttribute('data-t')];
             if (!row) return;
@@ -448,7 +447,8 @@
         };
         const sel = document.getElementById('lang');
         const saved = read().lang;
-        apply(saved && IDX[saved] !== undefined ? saved : 'hinglish');
+        const device = (navigator.language || '').toLowerCase().startsWith('hi') ? 'hi' : 'en';
+        apply(saved && IDX[saved] !== undefined ? saved : device);
         sel.addEventListener('change', () => {
           apply(sel.value);
           try { localStorage.setItem(KEY, JSON.stringify({ ...read(), lang: sel.value })); } catch (e) { /* private mode */ }

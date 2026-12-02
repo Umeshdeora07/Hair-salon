@@ -76,12 +76,11 @@ export function Splash() {
 
 export function LanguagePicker() {
   return (
-    <Shell title="भाषा चुनें · Choose language" sub="Aap baad mein bhi badal sakte hain · You can change it later">
+    <Shell title="भाषा चुनें · Choose language" sub="बाद में भी बदल सकते हैं · You can change it later">
       {(
         [
           ['hi', 'हिंदी', 'सभी बटन और शब्द हिंदी में'],
           ['en', 'English', 'All buttons and words in English'],
-          ['hinglish', 'Hinglish', 'Hindi shabd, English akshar'],
         ] as [Lang, string, string][]
       ).map(([l, name, sub]) => (
         <button key={l} className="card tap" style={{ textAlign: 'left' }} onClick={() => setLanguage(l)}>

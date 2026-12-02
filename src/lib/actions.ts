@@ -43,7 +43,11 @@ import {
 } from './selectors';
 import { addDays, addMonths, dayKey, daysBetween, fmtDate, fmtDay, fmtTime, fyLabel, num, pad, startOfDay } from './format';
 import { cleanPhone, fill, sum, uid } from './util';
-import { STOP_LINE } from './templates';
+import { stopLine } from './templates';
+import { asLang, tr, trIn } from './i18n';
+
+/** Language of the salon's WhatsApp messages. */
+const ml = (d: DB) => asLang(salonOf(d)?.defaultLang);
 
 export class RuleError extends Error {}
 
@@ -62,7 +66,7 @@ export function pushMessage(
     status: 'queued',
     createdAt: at.toISOString(),
     ...m,
-    text: isCustomer && !m.text.includes('STOP') ? m.text + STOP_LINE : m.text,
+    text: isCustomer && !m.text.includes('STOP') ? m.text + stopLine(ml(d)) : m.text,
   };
   d.messages.push(msg);
   return msg;
@@ -90,8 +94,8 @@ interface WalletOpts {
 }
 
 export function walletCredit(d: DB, c: Customer, paid: number, bonus: number, o: WalletOpts) {
-  if (paid < 0 || bonus < 0) throw new RuleError('Credit cannot be negative');
-  if (!o.reason.trim()) throw new RuleError('Reason is required');
+  if (paid < 0 || bonus < 0) throw new RuleError(tr('', 'राशि नेगेटिव नहीं हो सकती', 'Amount cannot be negative'));
+  if (!o.reason.trim()) throw new RuleError(tr('', 'कारण लिखना ज़रूरी है', 'A reason is required'));
   const s = salonOf(d);
   c.wallet.paid += paid;
   if (bonus > 0) {
@@ -125,7 +129,7 @@ export function walletDebit(d: DB, c: Customer, amount: number, o: WalletOpts): 
   amount = Math.round(amount);
   if (amount <= 0) return { paid: 0, bonus: 0 };
   const bal = walletBalance(c);
-  if (amount > bal.total) throw new RuleError('Wallet balance kam hai');
+  if (amount > bal.total) throw new RuleError(tr('', 'वॉलेट बैलेंस कम है', 'Not enough wallet balance'));
   let left = amount;
   let usedBonus = 0;
   const lots = c.wallet.lots
@@ -140,7 +144,7 @@ export function walletDebit(d: DB, c: Customer, amount: number, o: WalletOpts): 
   }
   const usedPaid = left;
   c.wallet.paid -= usedPaid;
-  if (c.wallet.paid < 0) throw new RuleError('Wallet cannot go below zero');
+  if (c.wallet.paid < 0) throw new RuleError(tr('', 'वॉलेट शून्य से नीचे नहीं जा सकता', 'Wallet cannot go below zero'));
   d.walletTxns.push({
     id: uid('wtx'),
     salonId: d.salonId,
@@ -172,7 +176,7 @@ export function expireBonuses(d: DB, now: Date): number {
           bonus: -l.remaining,
           byRole: 'system',
           byName: 'System',
-          reason: `Bonus expired (${fmtDate(l.createdAt)} ka bonus)`,
+          reason: tr('', `बोनस ख़त्म (${fmtDate(l.createdAt)} का बोनस)`, `Bonus expired (from ${fmtDate(l.createdAt)})`),
         });
         l.remaining = 0;
         n++;
@@ -191,13 +195,13 @@ export function topUp(
 ) {
   const c = getCustomer(d, customerId);
   if (!c) throw new RuleError('Customer not found');
-  if (pay <= 0 || get < pay) throw new RuleError('Invalid pack');
+  if (pay <= 0 || get < pay) throw new RuleError(tr('', 'पैक सही नहीं है', 'Invalid pack'));
   const bonus = get - pay;
   walletCredit(d, c, pay, bonus, {
     type: 'topup',
     byRole: o.byRole,
     byName: o.byName,
-    reason: `Top-up: Pay ₹${num(pay)} get ₹${num(get)} (${o.payMode.toUpperCase()})`,
+    reason: tr('', `टॉप-अप: ₹${num(pay)} दिए, ₹${num(get)} मिले (${o.payMode.toUpperCase()})`, `Top-up: paid ₹${num(pay)}, got ₹${num(get)} (${o.payMode.toUpperCase()})`),
     at: o.at,
     payMode: o.payMode,
   });
@@ -217,8 +221,8 @@ export function topUp(
 export function refundToWallet(d: DB, customerId: ID, amount: number, reason: string, byName: string, at: Date) {
   const c = getCustomer(d, customerId);
   if (!c) throw new RuleError('Customer not found');
-  if (amount <= 0) throw new RuleError('Amount must be more than 0');
-  if (!reason.trim()) throw new RuleError('Reason likhna zaroori hai');
+  if (amount <= 0) throw new RuleError(tr('', 'राशि 0 से ज़्यादा होनी चाहिए', 'Amount must be more than 0'));
+  if (!reason.trim()) throw new RuleError(tr('', 'कारण लिखना ज़रूरी है', 'A reason is required'));
   walletCredit(d, c, Math.round(amount), 0, { type: 'refund', byRole: 'owner', byName, reason, at });
 }
 
@@ -226,8 +230,8 @@ export function refundToWallet(d: DB, customerId: ID, amount: number, reason: st
 export function adjustWallet(d: DB, customerId: ID, amount: number, reason: string, byName: string, at: Date) {
   const c = getCustomer(d, customerId);
   if (!c) throw new RuleError('Customer not found');
-  if (!reason.trim()) throw new RuleError('Reason likhna zaroori hai');
-  if (amount > walletBalance(c).total) throw new RuleError('Wallet zero se neeche nahi ja sakta');
+  if (!reason.trim()) throw new RuleError(tr('', 'कारण लिखना ज़रूरी है', 'A reason is required'));
+  if (amount > walletBalance(c).total) throw new RuleError(tr('', 'वॉलेट शून्य से नीचे नहीं जा सकता', 'Wallet cannot go below zero'));
   walletDebit(d, c, amount, { type: 'adjust', byRole: 'owner', byName, reason, at });
 }
 
@@ -264,7 +268,7 @@ export function createCustomer(
   },
 ): Customer {
   const phone = cleanPhone(input.phone);
-  if (phone.length !== 10) throw new RuleError('10 digit mobile number daaliye');
+  if (phone.length !== 10) throw new RuleError(tr('', '10 अंकों का मोबाइल नंबर डालें', 'Enter a 10-digit mobile number'));
   const existing = findCustomerByPhone(d, phone);
   if (existing) return existing;
   const name = input.name.trim() || 'Customer';
@@ -333,10 +337,10 @@ export function inviteFriend(d: DB, referrerId: ID, friendName: string, friendPh
   const referrer = getCustomer(d, referrerId);
   const phone = cleanPhone(friendPhone);
   if (!referrer) throw new RuleError('Customer not found');
-  if (phone.length !== 10) throw new RuleError('10 digit mobile number daaliye');
-  if (phone === referrer.phone) throw new RuleError('Apne aap ko refer nahi kar sakte');
-  if (findCustomerByPhone(d, phone)) throw new RuleError('Yeh number pehle se salon ka customer hai');
-  if (d.referrals.some((r) => r.salonId === d.salonId && r.friendPhone === phone && r.referrerId === referrerId)) throw new RuleError('Is number ko pehle hi invite kiya ja chuka hai');
+  if (phone.length !== 10) throw new RuleError(tr('', '10 अंकों का मोबाइल नंबर डालें', 'Enter a 10-digit mobile number'));
+  if (phone === referrer.phone) throw new RuleError(tr('', 'आप ख़ुद को रेफ़र नहीं कर सकते', 'You cannot refer yourself'));
+  if (findCustomerByPhone(d, phone)) throw new RuleError(tr('', 'यह नंबर पहले से सैलून का ग्राहक है', 'This number is already a customer here'));
+  if (d.referrals.some((r) => r.salonId === d.salonId && r.friendPhone === phone && r.referrerId === referrerId)) throw new RuleError(tr('', 'इस नंबर को पहले ही इनवाइट किया जा चुका है', 'You have already invited this number'));
   const r: Referral = {
     id: `${referrerId}_+91${phone}`,
     salonId: d.salonId,
@@ -385,7 +389,7 @@ function rewardReferral(d: DB, friend: Customer, at: Date, silent?: boolean) {
   }
   if (rewardsThisMonth(d, referrer.id, at) >= s.referral.monthlyLimit) {
     ref.status = 'visited';
-    ref.note = 'Is mahine ki limit poori — agle mahine milega';
+    ref.note = tr('', 'इस महीने की सीमा पूरी — अगले महीने मिलेगा', 'Monthly limit reached — reward comes next month');
     return;
   }
   grantReferral(d, ref, referrer, at, silent);
@@ -397,7 +401,7 @@ function grantReferral(d: DB, ref: Referral, referrer: Customer, at: Date, silen
     type: 'referral',
     byRole: 'system',
     byName: 'System',
-    reason: `Referral: ${ref.friendName} ki pehli paid visit`,
+    reason: tr('', `रेफ़रल: ${ref.friendName} की पहली पेड विज़िट`, `Referral: ${ref.friendName}'s first paid visit`),
     at,
   });
   ref.status = 'rewarded';
@@ -472,7 +476,7 @@ export function priceBill(d: DB, draft: BillDraft, at: Date): Pricing {
   };
   if (draft.useHappyHour) {
     const hh = happyHourAt(s, at);
-    if (hh) add({ kind: 'happyhour', label: `Happy hour ${hh.percent}% off`, amount: (subtotal * hh.percent) / 100 });
+    if (hh) add({ kind: 'happyhour', label: tr('', `हैप्पी ऑवर ${hh.percent}% छूट`, `Happy hour ${hh.percent}% off`), amount: (subtotal * hh.percent) / 100 });
   }
   if (draft.offerId) {
     const o = activeOffers(d, at).find((x) => x.id === draft.offerId);
@@ -480,9 +484,9 @@ export function priceBill(d: DB, draft: BillDraft, at: Date): Pricing {
   }
   if (draft.useReferral) {
     const ref = referralDiscountFor(d, c);
-    if (ref) add({ kind: 'referral', label: 'Referral: pehli visit', amount: ref });
+    if (ref) add({ kind: 'referral', label: tr('', 'रेफ़रल: पहली विज़िट', 'Referral: first visit'), amount: ref });
   }
-  if (draft.manualDiscount > 0) add({ kind: 'manual', label: 'Discount', amount: draft.manualDiscount });
+  if (draft.manualDiscount > 0) add({ kind: 'manual', label: tr('', 'छूट', 'Discount'), amount: draft.manualDiscount });
 
   const afterDiscount = left;
   let total = afterDiscount;
@@ -506,9 +510,9 @@ export function priceBill(d: DB, draft: BillDraft, at: Date): Pricing {
 export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: string; at: Date; silent?: boolean }): Bill {
   const s = salonOf(d);
   const c = getCustomer(d, draft.customerId);
-  if (!c) throw new RuleError('Customer chuniye');
-  if (!draft.items.length) throw new RuleError('Kam se kam ek service chuniye');
-  if (!barbersOf(d).some((b) => b.id === draft.barberId)) throw new RuleError('Barber chuniye');
+  if (!c) throw new RuleError(tr('', 'ग्राहक चुनें', 'Choose a customer'));
+  if (!draft.items.length) throw new RuleError(tr('', 'कम से कम एक सर्विस चुनें', 'Choose at least one service'));
+  if (!barbersOf(d).some((b) => b.id === draft.barberId)) throw new RuleError(tr('', 'बार्बर चुनें', 'Choose a barber'));
   const p = priceBill(d, draft, o.at);
 
   const payments: Bill['payments'] = [];
@@ -517,7 +521,7 @@ export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: s
     if (draft.payMode === 'split') {
       const sp = draft.split ?? { cash: 0, upi: 0, card: 0 };
       const given = sp.cash + sp.upi + sp.card;
-      if (Math.round(given) !== Math.round(p.rest)) throw new RuleError(`Split ka total ₹${num(p.rest)} hona chahiye`);
+      if (Math.round(given) !== Math.round(p.rest)) throw new RuleError(tr('', `स्प्लिट का कुल ₹${num(p.rest)} होना चाहिए`, `Split must add up to ₹${num(p.rest)}`));
       (['cash', 'upi', 'card'] as const).forEach((m) => sp[m] > 0 && payments.push({ mode: m, amount: sp[m] }));
     } else {
       payments.push({ mode: draft.payMode, amount: p.rest });
@@ -573,7 +577,8 @@ export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: s
 
   if (!o.silent) {
     const bal = walletBalance(c).total;
-    const walletLine = p.walletUse > 0 ? `\nWallet se: ₹${num(p.walletUse)} · Wallet mein baaki: ₹${num(bal)}` : bal > 0 ? `\nWallet balance: ₹${num(bal)}` : '';
+    const L = ml(d);
+    const walletLine = p.walletUse > 0 ? trIn(L, '', `\nवॉलेट से: ₹${num(p.walletUse)} · वॉलेट में बाक़ी: ₹${num(bal)}`, `\nFrom wallet: ₹${num(p.walletUse)} · Wallet left: ₹${num(bal)}`) : bal > 0 ? trIn(L, '', `\nवॉलेट बैलेंस: ₹${num(bal)}`, `\nWallet balance: ₹${num(bal)}`) : '';
     const text = sysText(d, 'bill', {
       salon: s.name,
       billNo: bill.no,
@@ -591,7 +596,7 @@ export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: s
 
 /** Owner only, with a reason. Wallet money used on the bill goes back to the wallet. */
 export function deleteBill(d: DB, billId: ID, reason: string, byName: string, at: Date) {
-  if (!reason.trim()) throw new RuleError('Reason likhna zaroori hai');
+  if (!reason.trim()) throw new RuleError(tr('', 'कारण लिखना ज़रूरी है', 'A reason is required'));
   const b = d.bills.find((x) => x.id === billId && x.salonId === d.salonId);
   if (!b || b.deleted) throw new RuleError('Bill not found');
   b.deleted = { at: at.toISOString(), reason };
@@ -601,7 +606,7 @@ export function deleteBill(d: DB, billId: ID, reason: string, byName: string, at
       type: 'reversal',
       byRole: 'owner',
       byName,
-      reason: `Bill ${b.no} delete: ${reason}`,
+      reason: tr('', `बिल ${b.no} हटाया: ${reason}`, `Bill ${b.no} deleted: ${reason}`),
       at,
       billId: b.id,
     });
@@ -628,11 +633,11 @@ export function createBooking(
 ): Booking {
   const c = getCustomer(d, input.customerId);
   if (!c) throw new RuleError('Customer not found');
-  if (!input.serviceIds.length) throw new RuleError('Service chuniye');
+  if (!input.serviceIds.length) throw new RuleError(tr('', 'सर्विस चुनें', 'Choose a service'));
   const minutes = serviceMinutes(d, input.serviceIds);
   const day = startOfDay(input.start);
   const slot = freeSlots(d, day, minutes, input.barberId, input.at).find((x) => x.start.getTime() === input.start.getTime());
-  if (!slot) throw new RuleError('Yeh slot ab khaali nahi hai, doosra chuniye');
+  if (!slot) throw new RuleError(tr('', 'यह स्लॉट अब ख़ाली नहीं है, दूसरा चुनें', 'That slot is no longer free, pick another'));
   const fav = customerBills(d, c.id)[0]?.barberId;
   const barberId = input.barberId ?? (fav && slot.barberIds.includes(fav) ? fav : slot.barberIds[0]);
   const bk: Booking = {
@@ -673,7 +678,7 @@ export function cancelBooking(d: DB, id: ID, status: 'cancelled' | 'noshow' = 'c
 
 export function joinQueue(d: DB, input: { customerId?: ID; name: string; phone?: string; serviceIds: ID[]; at: Date }): QueueEntry {
   if (input.customerId && d.queue.some((q) => q.salonId === d.salonId && q.customerId === input.customerId && q.status === 'waiting')) {
-    throw new RuleError('Aap pehle se line mein hain');
+    throw new RuleError(tr('', 'आप पहले से लाइन में हैं', 'You are already in the queue'));
   }
   const e: QueueEntry = {
     id: uid('que'),
@@ -706,7 +711,7 @@ export function callNext(d: DB, barberId: ID | undefined, at: Date): QueueEntry 
   if (phone) {
     const text = sysText(d, 'queue', {
       name: next.name.split(' ')[0],
-      barber: free ? barberMap(d).get(free)?.name.split(' ')[0] : 'Hum',
+      barber: free ? barberMap(d).get(free)?.name.split(' ')[0] : trIn(ml(d), '', 'हम', 'We'),
     });
     if (text) pushMessage(d, { toName: next.name, toPhone: phone, kind: 'queue', text, customerId: next.customerId }, at);
   }
@@ -783,29 +788,29 @@ export function planReminders(d: DB, now: Date): ReminderPlan[] {
     const channel: Message['channel'] = c.consentWhatsApp ? c.reminderChannel : 'app';
     const base = { customer: c, due, channel };
     if (!s.reminders.enabled) {
-      plans.push({ ...base, status: 'skip', reason: 'Reminders band hain (Settings)' });
+      plans.push({ ...base, status: 'skip', reason: tr('', 'रिमाइंडर बंद हैं (Settings)', 'Reminders are off (Settings)') });
       continue;
     }
     if (c.remindersPaused) {
-      plans.push({ ...base, status: 'skip', reason: 'Customer ne reminders pause kiye hain' });
+      plans.push({ ...base, status: 'skip', reason: tr('', 'ग्राहक ने रिमाइंडर रोके हैं', 'Customer paused reminders') });
       continue;
     }
     if (upcomingBooking(d, c.id, now)) {
-      plans.push({ ...base, status: 'skip', reason: 'Booking ho chuki hai' });
+      plans.push({ ...base, status: 'skip', reason: tr('', 'बुकिंग हो चुकी है', 'Already booked') });
       continue;
     }
     if (c.reminder.unanswered >= s.reminders.maxUnanswered) {
-      plans.push({ ...base, status: 'skip', reason: `${s.reminders.maxUnanswered} reminders ka jawab nahi — ruk gaye` });
+      plans.push({ ...base, status: 'skip', reason: tr('', `${s.reminders.maxUnanswered} रिमाइंडर का जवाब नहीं — रुक गए`, `No reply to ${s.reminders.maxUnanswered} reminders — stopped`) });
       continue;
     }
     if (c.reminder.lastSentAt && daysBetween(new Date(c.reminder.lastSentAt), now) < s.reminders.gapDays) {
       const ago = daysBetween(new Date(c.reminder.lastSentAt), now);
-      plans.push({ ...base, status: 'skip', reason: `${ago === 0 ? 'Aaj' : ago + ' din pehle'} bheja tha (${s.reminders.gapDays} din ka gap)` });
+      plans.push({ ...base, status: 'skip', reason: tr('', `${ago === 0 ? 'आज' : ago + ' दिन पहले'} भेजा था (${s.reminders.gapDays} दिन का अंतर)`, `Sent ${ago === 0 ? 'today' : ago + ' days ago'} (${s.reminders.gapDays}-day gap)`) });
       continue;
     }
     const tpl = pickTemplate(d, c, due, now);
     if (!tpl) {
-      plans.push({ ...base, status: 'skip', reason: 'Koi active message nahi' });
+      plans.push({ ...base, status: 'skip', reason: tr('', 'कोई चालू संदेश नहीं', 'No active message') });
       continue;
     }
     const h = now.getHours();
@@ -820,7 +825,7 @@ export function planReminders(d: DB, now: Date): ReminderPlan[] {
     const slot = nextFreeSlot(d, from, minutes, sendAt, tpl.slotDay !== 'tomorrow');
     const text = fill(tpl.text, {
       name: c.name.split(' ')[0],
-      slot: slot ? fmtTime(slot.start) : 'koi bhi',
+      slot: slot ? fmtTime(slot.start) : trIn(ml(d), '', 'कोई भी समय', 'any time'),
       balance: num(walletBalance(c).total),
       days: due.sinceDays,
     });
@@ -879,7 +884,7 @@ export function sendBirthdayGifts(d: DB, now: Date): number {
     if (!isBirthdayToday(c, now)) continue;
     const already = d.walletTxns.some((t) => t.customerId === c.id && t.type === 'birthday' && new Date(t.at).getFullYear() === now.getFullYear());
     if (already) continue;
-    walletCredit(d, c, 0, s.birthdayGift.amount, { type: 'birthday', byRole: 'system', byName: 'System', reason: `Birthday gift ${now.getFullYear()}`, at: now });
+    walletCredit(d, c, 0, s.birthdayGift.amount, { type: 'birthday', byRole: 'system', byName: 'System', reason: tr('', `जन्मदिन तोहफ़ा ${now.getFullYear()}`, `Birthday gift ${now.getFullYear()}`), at: now });
     const text = sysText(d, 'birthday', { name: c.name.split(' ')[0], gift: num(s.birthdayGift.amount) });
     if (text) pushMessage(d, { toName: c.name, toPhone: c.phone, kind: 'birthday', text, customerId: c.id, channel: c.consentWhatsApp ? 'both' : 'app' }, now);
     n++;
@@ -922,7 +927,7 @@ export function sendOffer(d: DB, offerId: ID, now: Date): number {
   for (const c of customersOf(d).filter((x) => x.consentWhatsApp)) {
     const text = sysText(d, 'offer', {
       title: o.title,
-      offerText: o.kind === 'percent' ? `Sab services par ${o.value}% off` : `Har bill par ₹${num(o.value)} off`,
+      offerText: o.kind === 'percent' ? trIn(ml(d), '', `सभी सर्विस पर ${o.value}% छूट`, `${o.value}% off all services`) : trIn(ml(d), '', `हर बिल पर ₹${num(o.value)} छूट`, `₹${num(o.value)} off every bill`),
       to: fmtDate(o.to),
       link: appLink(d, '/c/book'),
     });
@@ -939,7 +944,7 @@ export function closingSummaryText(d: DB, now: Date): string {
   const total = sum(bills, (b) => b.total);
   const count = new Set(bills.map((b) => b.customerId)).size;
   const newCount = bills.filter((b) => b.newCustomer).length;
-  return sysText(d, 'summary', { total: num(total), count, newCount }) ?? `Aaj ki kamai: ₹${num(total)} | ${count} customers | ${newCount} new`;
+  return sysText(d, 'summary', { total: num(total), count, newCount }) ?? `Today: ₹${num(total)} | ${count} customers | ${newCount} new`;
 }
 
 export function sendClosingSummary(d: DB, now: Date): Message {

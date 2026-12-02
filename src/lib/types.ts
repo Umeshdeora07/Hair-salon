@@ -2,7 +2,7 @@
 // without any salon ever seeing another's data.
 
 export type ID = string;
-export type Lang = 'hinglish' | 'hi' | 'en';
+export type Lang = 'hi' | 'en';
 export type Gender = 'M' | 'F' | 'U';
 export type PayMode = 'cash' | 'upi' | 'card' | 'wallet';
 export type Role = 'customer' | 'owner' | 'staff';
@@ -83,7 +83,7 @@ export interface Salon {
   bonusExpiry: { enabled: boolean; months: number };
   referral: { friendDiscount: number; reward: number; monthlyLimit: number };
   reminders: { enabled: boolean; fromHour: number; toHour: number; gapDays: number; maxUnanswered: number };
-  defaultLang: Lang;
+  defaultLang: Lang; // language of WhatsApp messages to customers
   gst: { enabled: boolean; gstin: string; rate: number; inclusive: boolean };
   billPrefix: string;
   billSeq: number;
