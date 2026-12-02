@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && node scripts/landing.mjs",
     "preview": "vite preview --host",
     "typecheck": "tsc -b",
     "test:rules": "node --test tests/rules.test.mjs"

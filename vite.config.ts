@@ -20,5 +20,6 @@ export default defineConfig(({ command }) => ({
           ],
         }
       : undefined,
-  build: { target: 'es2019', cssTarget: 'chrome80' },
+  // The app lives at /app/; the home page (landing/index.html) is copied to the site root.
+  build: { target: 'es2019', cssTarget: 'chrome80', outDir: 'dist/app', emptyOutDir: true },
 }));

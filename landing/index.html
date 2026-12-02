@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="hi-IN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#4338ca" />
+    <title>BaarBaar — Salon ka wallet, reminder aur billing app</title>
+    <meta name="description" content="Har walk-in customer ko regular banao. Prepaid wallet, WhatsApp reminders, referral aur 30 second billing — ek app mein. Download nahi, sirf QR scan." />
+    <link rel="icon" type="image/svg+xml" href="app/icon.svg" />
+    <script>
+      // Old links (…/Hair-salon/#/c/home?salon=…) now open the app at …/Hair-salon/app/
+      if (location.hash.indexOf('#/') === 0 || /[?&](salon|ref)=/.test(location.search)) {
+        location.replace('app/' + location.search + location.hash);
+      }
+    </script>
+    <style>
+      /* VOICE work; IDEA a salon counter card — the app's own wallet and WhatsApp reminder, shown on a phone
+         PICTURE a phone with the wallet card and a reminder bubble; COLOUR white, indigo #4338ca, saffron #f59e0b, WhatsApp green
+         TYPE system sans, heavy headings; LAYOUT laptop: text left, phone right; phone: title, phone, buttons */
+      :root {
+        color-scheme: light;
+        --brand: #4338ca;
+        --brand-dark: #312a99;
+        --brand-soft: #eeedfb;
+        --saffron: #f59e0b;
+        --wa: #128c4a;
+        --wa-bubble: #dcf8c6;
+        --ink: #15151c;
+        --ink-2: #4d4d60;
+        --line: #e6e6ee;
+        --bg: #ffffff;
+        --bg-2: #f6f6f9;
+      }
+      * { box-sizing: border-box; min-width: 0; }
+      html { scroll-behavior: smooth; }
+      body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', sans-serif; overflow-x: clip; -webkit-text-size-adjust: 100%; }
+      a { color: inherit; }
+      h1, h2, h3, p { margin: 0; }
+      .wrap { max-width: 1160px; margin: 0 auto; padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px)); padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px)); }
+      .band { padding-block: clamp(44px, 7vw, 96px); }
+
+      /* header */
+      header { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, 0.94); backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--line); }
+      header .wrap { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+      .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; text-decoration: none; margin-right: auto; }
+      .logo { width: 38px; height: 38px; border-radius: 11px; background: var(--brand); display: grid; place-items: center; flex: none; }
+      select { font: inherit; font-size: 15px; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 8px; background: #fff; color: var(--ink); min-height: 40px; }
+      .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 14px; font-weight: 700; text-decoration: none; border: 1.5px solid transparent; white-space: nowrap; }
+      .btn.primary { background: var(--brand); color: #fff; }
+      .btn.primary:hover { background: var(--brand-dark); }
+      .btn.ghost { border-color: var(--line); background: #fff; }
+      .btn.small { min-height: 40px; padding: 0 14px; font-size: 15px; border-radius: 11px; }
+      .btn.big { min-height: 56px; font-size: 18px; padding: 0 26px; }
+
+      /* hero */
+      .hero { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: clamp(28px, 5vw, 64px); align-items: center; padding-block: clamp(36px, 6vw, 80px); }
+      .kicker { display: inline-flex; gap: 8px; align-items: center; background: #fff6e5; color: #7a4a00; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; }
+      .hero h1 { font-size: clamp(34px, 5.2vw, 56px); line-height: 1.06; letter-spacing: -0.02em; font-weight: 850; margin-top: 16px; }
+      .hero h1 em { font-style: normal; color: var(--brand); }
+      .lead { font-size: clamp(17px, 1.6vw, 20px); color: var(--ink-2); margin-top: 16px; max-width: 34em; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+      .ticks { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 22px; padding: 0; list-style: none; color: var(--ink-2); font-size: 15px; }
+      .ticks li::before { content: '✓ '; color: var(--wa); font-weight: 800; }
+
+      /* phone picture */
+      .phone { justify-self: center; width: min(320px, 100%); border-radius: 38px; background: #15151c; padding: 12px; box-shadow: 0 30px 60px -20px rgba(49, 42, 153, 0.45); }
+      .screen { background: #fff; border-radius: 28px; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 14px 14px 18px; }
+      .scr-top { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; padding-top: 4px; }
+      .scr-top .logo { width: 28px; height: 28px; border-radius: 8px; font-size: 11px; color: #fff; }
+      .wallet { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: #fff; border-radius: 18px; padding: 14px 16px; }
+      .wallet small { opacity: 0.85; font-size: 12.5px; }
+      .wallet b { display: block; font-size: 34px; line-height: 1.1; letter-spacing: -0.02em; }
+      .wallet .split { font-size: 12.5px; opacity: 0.85; }
+      .due { background: var(--brand-soft); border-radius: 16px; padding: 12px 14px; font-size: 14px; }
+      .due strong { display: block; font-size: 15px; }
+      .slots { display: flex; gap: 6px; margin-top: 8px; }
+      .slots span { background: #fff; color: var(--brand-dark); border-radius: 999px; padding: 4px 10px; font-weight: 700; font-size: 13px; }
+      .bubble { background: var(--wa-bubble); border-radius: 14px 14px 14px 4px; padding: 10px 12px; font-size: 14px; line-height: 1.4; position: relative; }
+      .bubble .from { display: block; color: var(--wa); font-weight: 700; font-size: 12px; margin-bottom: 2px; }
+      .bubble .book { display: inline-block; margin-top: 6px; color: var(--wa); font-weight: 700; }
+
+      /* sections */
+      .sec-title { font-size: clamp(28px, 3.6vw, 40px); line-height: 1.1; letter-spacing: -0.02em; font-weight: 850; max-width: 22em; }
+      .sec-lead { color: var(--ink-2); margin-top: 10px; max-width: 40em; }
+      .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 32px; }
+      .card { border: 1px solid var(--line); border-radius: 20px; padding: 22px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+      .card h3 { font-size: 20px; line-height: 1.25; }
+      .card p { color: var(--ink-2); font-size: 16px; }
+      .ico { width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; font-size: 24px; background: var(--brand-soft); }
+      .ico.saffron { background: #fff3d6; }
+      .ico.green { background: #e2f5e9; }
+      .tint { background: var(--bg-2); }
+
+      .owner { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: clamp(24px, 5vw, 64px); align-items: start; }
+      .feat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+      .feat div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+      .feat b { display: block; font-size: 17px; }
+      .feat span { color: var(--ink-2); font-size: 15px; }
+      .summary { margin-top: 22px; background: var(--wa-bubble); border-radius: 16px 16px 16px 4px; padding: 14px 16px; font-weight: 700; max-width: 26em; }
+      .summary small { display: block; color: var(--wa); font-weight: 700; font-size: 12.5px; }
+
+      .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 32px; counter-reset: s; }
+      .step { position: relative; padding: 22px; border-radius: 20px; background: #fff; border: 1px solid var(--line); }
+      .step::before { counter-increment: s; content: counter(s); display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--saffron); color: #241500; font-weight: 850; margin-bottom: 12px; }
+      .step h3 { font-size: 19px; }
+      .step p { color: var(--ink-2); font-size: 16px; margin-top: 6px; }
+
+      .roles .card { border-top: 6px solid var(--brand); }
+      .roles .card:nth-child(2) { border-top-color: var(--saffron); }
+      .roles .card:nth-child(3) { border-top-color: var(--wa); }
+      .roles ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 16px; }
+
+      .safe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 28px; }
+      .safe div { border-left: 3px solid var(--brand); padding: 4px 0 4px 14px; }
+      .safe b { display: block; }
+      .safe span { color: var(--ink-2); font-size: 15px; }
+
+      details { border-bottom: 1px solid var(--line); padding: 16px 0; }
+      details:first-of-type { border-top: 1px solid var(--line); margin-top: 24px; }
+      summary { cursor: pointer; font-weight: 700; font-size: 18px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+      summary::after { content: '+'; color: var(--brand); font-weight: 800; font-size: 22px; line-height: 1; }
+      details[open] summary::after { content: '−'; }
+      details p { color: var(--ink-2); margin-top: 8px; max-width: 44em; }
+
+      .final { background: linear-gradient(135deg, var(--brand), var(--brand-dark)); color: #fff; text-align: center; }
+      .final .sec-title { margin: 0 auto; }
+      .final p { opacity: 0.9; margin: 12px auto 0; max-width: 34em; }
+      .final .btn { background: #fff; color: var(--brand-dark); margin-top: 26px; }
+      footer { padding-block: 28px; color: var(--ink-2); font-size: 15px; }
+      footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; justify-content: space-between; }
+
+      @media (max-width: 900px) {
+        .hero, .owner { grid-template-columns: minmax(0, 1fr); }
+        .grid3, .steps { grid-template-columns: minmax(0, 1fr); }
+        .safe { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      }
+      @media (max-width: 560px) {
+        body { font-size: 16px; }
+        .feat { grid-template-columns: minmax(0, 1fr); }
+        .safe { grid-template-columns: minmax(0, 1fr); }
+        .cta .btn { flex: 1 1 100%; }
+        header .login-txt { display: none; }
+      }
+      @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <a class="brand" href="./">
+          <span class="logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+          </span>
+          BaarBaar
+        </a>
+        <select id="lang" aria-label="Language / भाषा">
+          <option value="hinglish">Hinglish</option>
+          <option value="hi">हिंदी</option>
+          <option value="en">English</option>
+        </select>
+        <a class="btn primary small" href="app/"><span data-t="login">Login</span></a>
+      </div>
+    </header>
+
+    <main>
+      <section class="wrap hero">
+        <div>
+          <span class="kicker"><span aria-hidden="true">✂️</span> <span data-t="kicker">Salons aur barbershops ke liye</span></span>
+          <h1 data-t="h1" data-html>Har walk-in customer ko <em>regular</em> banao</h1>
+          <p class="lead" data-t="lead">Prepaid wallet, WhatsApp reminders, referral aur 30 second ki billing — sab ek app mein. Customer ko kuch download nahi karna, bas counter ka QR scan karna hai.</p>
+          <div class="cta">
+            <a class="btn primary big" href="app/" data-t="start">Apna salon jodo</a>
+            <a class="btn ghost big" href="#kaise" data-t="how">Kaise kaam karta hai</a>
+          </div>
+          <ul class="ticks">
+            <li data-t="t1">Hindi, English, Hinglish</li>
+            <li data-t="t2">Sasta phone, slow internet par bhi</li>
+            <li data-t="t3">Paisa seedha aapke UPI mein</li>
+          </ul>
+        </div>
+
+        <div class="phone" role="img" aria-label="App on a phone: wallet balance and a WhatsApp reminder">
+          <div class="screen">
+            <div class="scr-top"><span class="logo">AS</span> <span data-t="ph_salon">Aapka Salon</span></div>
+            <div class="wallet">
+              <small data-t="ph_wallet">Wallet balance</small>
+              <b>₹1,250</b>
+              <span class="split" data-t="ph_split">Jama ₹1,000 · Bonus ₹250</span>
+            </div>
+            <div class="due">
+              <strong data-t="ph_due">Aapka next haircut 3 din mein due hai</strong>
+              <span data-t="ph_slots">Aaj ke khaali slot</span>
+              <div class="slots"><span>5 pm</span><span>5:30 pm</span><span>7 pm</span></div>
+            </div>
+            <div class="bubble">
+              <span class="from">WhatsApp</span>
+              <span data-t="ph_msg">Rahul ji, 25 din ho gaye! Baal bol rahe hain: ab toh cut karwa do 😄</span>
+              <span class="book" data-t="ph_book">Book now →</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band tint">
+        <div class="wrap">
+          <h2 class="sec-title" data-t="c_title">Customer baar-baar kyun aayega?</h2>
+          <p class="sec-lead" data-t="c_lead">Aaj customer ek baar aata hai aur salon ke paas uska koi record nahi hota. BaarBaar har visit ko agli visit se jod deta hai.</p>
+          <div class="grid3">
+            <div class="card">
+              <div class="ico">💰</div>
+              <h3 data-t="f1_t">Prepaid wallet</h3>
+              <p data-t="f1_p">₹500 do, ₹550 ki service lo. Pehle se paisa jama ho to customer kahin aur nahi jaata. Paisa sirf aapke salon mein chalta hai.</p>
+            </div>
+            <div class="card">
+              <div class="ico green">🔔</div>
+              <h3 data-t="f2_t">Smart reminders</h3>
+              <p data-t="f2_p">Haircut ke 25 din baad WhatsApp: "Aaj shaam 6 baje ka slot khaali hai". Ek tap mein booking. Hafte mein ek se zyada nahi.</p>
+            </div>
+            <div class="card">
+              <div class="ico saffron">🎁</div>
+              <h3 data-t="f3_t">Refer karo, kamao</h3>
+              <p data-t="f3_p">Dost ko pehli visit par ₹50 off, bhejne wale ko ₹100 wallet mein. Naye customer apne aap aate hain.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap owner">
+          <div>
+            <h2 class="sec-title" data-t="o_title">Owner ke liye poora hisaab, ek screen par</h2>
+            <p class="sec-lead" data-t="o_lead">Aaj kitna kamaya, kaun sa barber kitna laaya, kaun se customer 60 din se nahi aaye — sab apne aap.</p>
+            <div class="summary"><small data-t="o_sum_from">Har shaam WhatsApp par</small><span data-t="o_sum">Aaj ki kamai: ₹8,450 | 31 customers | 6 new</span></div>
+          </div>
+          <div class="feat">
+            <div><b data-t="o1_t">30 second billing</b><span data-t="o1_p">Number daalo, "pichhli baar jaisa", bill. Cash, UPI, card ya wallet.</span></div>
+            <div><b data-t="o2_t">Asli UPI QR</b><span data-t="o2_p">Bill ki rakam ke saath QR. Paisa seedha aapke bank mein.</span></div>
+            <div><b data-t="o3_t">Barber commission</b><span data-t="o3_p">Har barber ki kamai aur commission apne aap.</span></div>
+            <div><b data-t="o4_t">Bheed ka samay</b><span data-t="o4_p">Kaunse ghante khaali rehte hain — wahan happy hour lagao.</span></div>
+            <div><b data-t="o5_t">Kharcha aur munafa</b><span data-t="o5_p">Kiraya, salary, bijli jodo — mahine ka munafa dekho.</span></div>
+            <div><b data-t="o6_t">GST bill</b><span data-t="o6_p">GSTIN ke saath series mein bill number.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band tint" id="kaise">
+        <div class="wrap">
+          <h2 class="sec-title" data-t="s_title">Shuru karna 10 minute ka kaam</h2>
+          <div class="steps">
+            <div class="step"><h3 data-t="s1_t">Salon register karo</h3><p data-t="s1_p">Apne mobile number se login karo, salon ka naam aur pata daalo. Services aur rate pehle se bhare milte hain.</p></div>
+            <div class="step"><h3 data-t="s2_t">Barbers jodo, QR lagao</h3><p data-t="s2_p">Barbers ka number jodo. App ka QR print karke counter par lagao.</p></div>
+            <div class="step"><h3 data-t="s3_t">Customer khud judte hain</h3><p data-t="s3_p">Customer QR scan karke apne number se judta hai. Wallet, reminders aur referral apne aap chalte hain.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band">
+        <div class="wrap">
+          <h2 class="sec-title" data-t="r_title">Ek link, teen tarah ke log</h2>
+          <p class="sec-lead" data-t="r_lead">Sab apne number aur OTP se login karte hain. App khud samajh jaati hai kaun hai, aur wahi screen kholti hai.</p>
+          <div class="grid3 roles">
+            <div class="card">
+              <h3 data-t="r1_t">Owner</h3>
+              <ul>
+                <li data-t="r1_a">Dashboard aur saari kamai</li>
+                <li data-t="r1_b">Billing, rate, offers</li>
+                <li data-t="r1_c">Staff aur kharche</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 data-t="r2_t">Barber</h3>
+              <ul>
+                <li data-t="r2_a">Sirf apni bookings</li>
+                <li data-t="r2_b">Apni kamai aur commission</li>
+                <li data-t="r2_c">Line se agla customer bulana</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3 data-t="r3_t">Customer</h3>
+              <ul>
+                <li data-t="r3_a">Wallet aur bachat</li>
+                <li data-t="r3_b">Slot booking, walk-in line</li>
+                <li data-t="r3_c">Refer karke ₹100</li>
+              </ul>
+            </div>
+          </div>
+          <div class="safe">
+            <div><b data-t="g1_t">Har salon alag</b><span data-t="g1_p">Ek salon doosre ka data kabhi nahi dekh sakta.</span></div>
+            <div><b data-t="g2_t">Sirf apna data</b><span data-t="g2_p">Customer aur barber sirf apni cheezein dekhte hain.</span></div>
+            <div><b data-t="g3_t">Wallet surakshit</b><span data-t="g3_p">Sirf owner paisa jod ya kam kar sakta hai, har badlav ka record.</span></div>
+            <div><b data-t="g4_t">Paisa aapke paas</b><span data-t="g4_p">UPI seedha aapke account mein, beech mein koi nahi.</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="band tint">
+        <div class="wrap">
+          <h2 class="sec-title" data-t="q_title">Aksar puchhe jaane wale sawaal</h2>
+          <details><summary data-t="q1">Customer ko app download karni padegi?</summary><p data-t="a1">Nahi. Customer counter ka QR scan karta hai aur link khul jata hai. Chahe to "Add to Home screen" karke app ki tarah rakh sakta hai.</p></details>
+          <details><summary data-t="q2">Kya yeh Hindi mein chalta hai?</summary><p data-t="a2">Haan. Hindi, English aur Hinglish — har koi apni bhasha chun sakta hai.</p></details>
+          <details><summary data-t="q3">Wallet ka paisa kahan jata hai?</summary><p data-t="a3">Seedha aapke paas — cash ya aapke UPI mein. Wallet sirf aapke salon mein chalta hai: na cash nikalna, na transfer.</p></details>
+          <details><summary data-t="q4">Kitne barbers jod sakte hain?</summary><p data-t="a4">Jitne chahein. Har barber apne number se login karke sirf apna kaam dekhta hai.</p></details>
+          <details><summary data-t="q5">Internet kam ho to?</summary><p data-t="a5">App halki hai aur ek baar khulne ke baad phone mein save rehti hai, isliye slow internet par bhi chalti hai.</p></details>
+        </div>
+      </section>
+
+      <section class="band final">
+        <div class="wrap">
+          <h2 class="sec-title" data-t="end_title">Aaj se har customer ko yaad rakho</h2>
+          <p data-t="end_p">Apne mobile number se login karo aur 2 minute mein apna salon banao.</p>
+          <a class="btn big" href="app/" data-t="start2">Apna salon jodo</a>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap">
+        <span>© <span id="yr"></span> BaarBaar</span>
+        <span><a href="app/" data-t="footer_app">App kholo</a></span>
+      </div>
+    </footer>
+
+    <script>
+      {
+        const T = {
+          login: ['Login', 'लॉगिन', 'Log in'],
+          kicker: ['Salons aur barbershops ke liye', 'सैलून और बार्बरशॉप के लिए', 'For salons and barbershops'],
+          h1: ['Har walk-in customer ko <em>regular</em> banao', 'हर वॉक-इन ग्राहक को <em>पक्का ग्राहक</em> बनाइए', 'Turn every walk-in into a <em>regular</em>'],
+          lead: [
+            'Prepaid wallet, WhatsApp reminders, referral aur 30 second ki billing — sab ek app mein. Customer ko kuch download nahi karna, bas counter ka QR scan karna hai.',
+            'प्रीपेड वॉलेट, व्हाट्सऐप रिमाइंडर, रेफ़रल और 30 सेकंड की बिलिंग — सब एक ऐप में। ग्राहक को कुछ डाउनलोड नहीं करना, बस काउंटर का QR स्कैन करना है।',
+            'Prepaid wallet, WhatsApp reminders, referrals and 30-second billing — all in one app. Customers download nothing; they just scan the QR at your counter.',
+          ],
+          start: ['Apna salon jodo', 'अपना सैलून जोड़ें', 'Add your salon'],
+          start2: ['Apna salon jodo', 'अपना सैलून जोड़ें', 'Add your salon'],
+          how: ['Kaise kaam karta hai', 'कैसे काम करता है', 'How it works'],
+          t1: ['Hindi, English, Hinglish', 'हिंदी, English, Hinglish', 'Hindi, English, Hinglish'],
+          t2: ['Sasta phone, slow internet par bhi', 'सस्ते फ़ोन और धीमे इंटरनेट पर भी', 'Works on budget phones and slow internet'],
+          t3: ['Paisa seedha aapke UPI mein', 'पैसा सीधे आपके UPI में', 'Money goes straight to your UPI'],
+          ph_salon: ['Aapka Salon', 'आपका सैलून', 'Your Salon'],
+          ph_wallet: ['Wallet balance', 'वॉलेट बैलेंस', 'Wallet balance'],
+          ph_split: ['Jama ₹1,000 · Bonus ₹250', 'जमा ₹1,000 · बोनस ₹250', 'Paid ₹1,000 · Bonus ₹250'],
+          ph_due: ['Aapka next haircut 3 din mein due hai', 'आपका अगला हेयरकट 3 दिन में ड्यू है', 'Your next haircut is due in 3 days'],
+          ph_slots: ['Aaj ke khaali slot', 'आज के ख़ाली स्लॉट', "Today's free slots"],
+          ph_msg: ['Rahul ji, 25 din ho gaye! Baal bol rahe hain: ab toh cut karwa do 😄', 'राहुल जी, 25 दिन हो गए! बाल बोल रहे हैं: अब तो कट करवा दो 😄', 'Rahul ji, 25 days already! Your hair says: time for a cut 😄'],
+          ph_book: ['Book now →', 'अभी बुक करें →', 'Book now →'],
+          c_title: ['Customer baar-baar kyun aayega?', 'ग्राहक बार-बार क्यों आएगा?', 'Why customers keep coming back'],
+          c_lead: [
+            'Aaj customer ek baar aata hai aur salon ke paas uska koi record nahi hota. BaarBaar har visit ko agli visit se jod deta hai.',
+            'आज ग्राहक एक बार आता है और सैलून के पास उसका कोई रिकॉर्ड नहीं होता। BaarBaar हर विज़िट को अगली विज़िट से जोड़ देता है।',
+            'Today a customer comes once and the salon keeps no record. BaarBaar links every visit to the next one.',
+          ],
+          f1_t: ['Prepaid wallet', 'प्रीपेड वॉलेट', 'Prepaid wallet'],
+          f1_p: [
+            '₹500 do, ₹550 ki service lo. Pehle se paisa jama ho to customer kahin aur nahi jaata. Paisa sirf aapke salon mein chalta hai.',
+            '₹500 दें, ₹550 की सर्विस लें। पहले से पैसा जमा हो तो ग्राहक कहीं और नहीं जाता। पैसा सिर्फ़ आपके सैलून में चलता है।',
+            'Pay ₹500, get ₹550 of services. With money already in the wallet, customers don’t go elsewhere. It works only at your salon.',
+          ],
+          f2_t: ['Smart reminders', 'स्मार्ट रिमाइंडर', 'Smart reminders'],
+          f2_p: [
+            'Haircut ke 25 din baad WhatsApp: "Aaj shaam 6 baje ka slot khaali hai". Ek tap mein booking. Hafte mein ek se zyada nahi.',
+            'हेयरकट के 25 दिन बाद व्हाट्सऐप: "आज शाम 6 बजे का स्लॉट ख़ाली है"। एक टैप में बुकिंग। हफ़्ते में एक से ज़्यादा नहीं।',
+            '25 days after a haircut, a WhatsApp: "a 6 pm slot is free today". One tap to book. Never more than one a week.',
+          ],
+          f3_t: ['Refer karo, kamao', 'रेफ़र करें, कमाएँ', 'Refer and earn'],
+          f3_p: [
+            'Dost ko pehli visit par ₹50 off, bhejne wale ko ₹100 wallet mein. Naye customer apne aap aate hain.',
+            'दोस्त को पहली विज़िट पर ₹50 छूट, भेजने वाले को ₹100 वॉलेट में। नए ग्राहक अपने आप आते हैं।',
+            'The friend gets ₹50 off their first visit, the customer who sent them gets ₹100 in the wallet. New customers come by themselves.',
+          ],
+          o_title: ['Owner ke liye poora hisaab, ek screen par', 'मालिक के लिए पूरा हिसाब, एक स्क्रीन पर', 'Every number the owner needs, on one screen'],
+          o_lead: [
+            'Aaj kitna kamaya, kaun sa barber kitna laaya, kaun se customer 60 din se nahi aaye — sab apne aap.',
+            'आज कितना कमाया, किस बार्बर ने कितना लाया, कौन से ग्राहक 60 दिन से नहीं आए — सब अपने आप।',
+            'What you earned today, what each barber brought in, which customers haven’t come in 60 days — all automatic.',
+          ],
+          o_sum_from: ['Har shaam WhatsApp par', 'हर शाम व्हाट्सऐप पर', 'Every evening on WhatsApp'],
+          o_sum: ['Aaj ki kamai: ₹8,450 | 31 customers | 6 new', 'आज की कमाई: ₹8,450 | 31 ग्राहक | 6 नए', "Today's earnings: ₹8,450 | 31 customers | 6 new"],
+          o1_t: ['30 second billing', '30 सेकंड बिलिंग', '30-second billing'],
+          o1_p: ['Number daalo, "pichhli baar jaisa", bill. Cash, UPI, card ya wallet.', 'नंबर डालें, "पिछली बार जैसा", बिल। कैश, UPI, कार्ड या वॉलेट।', 'Type the number, "same as last time", bill. Cash, UPI, card or wallet.'],
+          o2_t: ['Asli UPI QR', 'असली UPI QR', 'Real UPI QR'],
+          o2_p: ['Bill ki rakam ke saath QR. Paisa seedha aapke bank mein.', 'बिल की रकम के साथ QR। पैसा सीधे आपके बैंक में।', 'A QR with the bill amount. Money goes straight to your bank.'],
+          o3_t: ['Barber commission', 'बार्बर कमीशन', 'Barber commission'],
+          o3_p: ['Har barber ki kamai aur commission apne aap.', 'हर बार्बर की कमाई और कमीशन अपने आप।', 'Each barber’s earnings and commission, automatically.'],
+          o4_t: ['Bheed ka samay', 'भीड़ का समय', 'Busy hours'],
+          o4_p: ['Kaunse ghante khaali rehte hain — wahan happy hour lagao.', 'कौन से घंटे ख़ाली रहते हैं — वहाँ हैप्पी ऑवर लगाएँ।', 'See your empty hours — put a happy-hour offer there.'],
+          o5_t: ['Kharcha aur munafa', 'ख़र्च और मुनाफ़ा', 'Expenses and profit'],
+          o5_p: ['Kiraya, salary, bijli jodo — mahine ka munafa dekho.', 'किराया, सैलरी, बिजली जोड़ें — महीने का मुनाफ़ा देखें।', 'Add rent, salaries, power — see the month’s profit.'],
+          o6_t: ['GST bill', 'GST बिल', 'GST bills'],
+          o6_p: ['GSTIN ke saath series mein bill number.', 'GSTIN के साथ सीरीज़ में बिल नंबर।', 'Bill numbers in series, with your GSTIN.'],
+          s_title: ['Shuru karna 10 minute ka kaam', 'शुरू करना 10 मिनट का काम', 'Up and running in 10 minutes'],
+          s1_t: ['Salon register karo', 'सैलून रजिस्टर करें', 'Register your salon'],
+          s1_p: ['Apne mobile number se login karo, salon ka naam aur pata daalo. Services aur rate pehle se bhare milte hain.', 'अपने मोबाइल नंबर से लॉगिन करें, सैलून का नाम और पता डालें। सर्विस और रेट पहले से भरे मिलते हैं।', 'Log in with your mobile number, add the salon’s name and address. Services and prices come pre-filled.'],
+          s2_t: ['Barbers jodo, QR lagao', 'बार्बर जोड़ें, QR लगाएँ', 'Add barbers, put up the QR'],
+          s2_p: ['Barbers ka number jodo. App ka QR print karke counter par lagao.', 'बार्बर का नंबर जोड़ें। ऐप का QR प्रिंट करके काउंटर पर लगाएँ।', 'Add your barbers’ numbers. Print the app’s QR and put it on the counter.'],
+          s3_t: ['Customer khud judte hain', 'ग्राहक ख़ुद जुड़ते हैं', 'Customers join by themselves'],
+          s3_p: ['Customer QR scan karke apne number se judta hai. Wallet, reminders aur referral apne aap chalte hain.', 'ग्राहक QR स्कैन करके अपने नंबर से जुड़ता है। वॉलेट, रिमाइंडर और रेफ़रल अपने आप चलते हैं।', 'Customers scan the QR and join with their number. Wallet, reminders and referrals run by themselves.'],
+          r_title: ['Ek link, teen tarah ke log', 'एक लिंक, तीन तरह के लोग', 'One link, three kinds of people'],
+          r_lead: ['Sab apne number aur OTP se login karte hain. App khud samajh jaati hai kaun hai, aur wahi screen kholti hai.', 'सब अपने नंबर और OTP से लॉगिन करते हैं। ऐप ख़ुद समझ जाती है कौन है, और वही स्क्रीन खोलती है।', 'Everyone logs in with their number and OTP. The app knows who they are and opens the right screen.'],
+          r1_t: ['Owner', 'मालिक', 'Owner'],
+          r1_a: ['Dashboard aur saari kamai', 'डैशबोर्ड और सारी कमाई', 'Dashboard and all earnings'],
+          r1_b: ['Billing, rate, offers', 'बिलिंग, रेट, ऑफ़र', 'Billing, prices, offers'],
+          r1_c: ['Staff aur kharche', 'स्टाफ़ और ख़र्च', 'Staff and expenses'],
+          r2_t: ['Barber', 'बार्बर', 'Barber'],
+          r2_a: ['Sirf apni bookings', 'सिर्फ़ अपनी बुकिंग', 'Only their own bookings'],
+          r2_b: ['Apni kamai aur commission', 'अपनी कमाई और कमीशन', 'Their earnings and commission'],
+          r2_c: ['Line se agla customer bulana', 'लाइन से अगला ग्राहक बुलाना', 'Call the next customer from the queue'],
+          r3_t: ['Customer', 'ग्राहक', 'Customer'],
+          r3_a: ['Wallet aur bachat', 'वॉलेट और बचत', 'Wallet and savings'],
+          r3_b: ['Slot booking, walk-in line', 'स्लॉट बुकिंग, वॉक-इन लाइन', 'Slot booking, walk-in queue'],
+          r3_c: ['Refer karke ₹100', 'रेफ़र करके ₹100', '₹100 for each referral'],
+          g1_t: ['Har salon alag', 'हर सैलून अलग', 'Every salon separate'],
+          g1_p: ['Ek salon doosre ka data kabhi nahi dekh sakta.', 'एक सैलून दूसरे का डेटा कभी नहीं देख सकता।', 'No salon can ever see another salon’s data.'],
+          g2_t: ['Sirf apna data', 'सिर्फ़ अपना डेटा', 'Only your own data'],
+          g2_p: ['Customer aur barber sirf apni cheezein dekhte hain.', 'ग्राहक और बार्बर सिर्फ़ अपनी चीज़ें देखते हैं।', 'Customers and barbers see only their own things.'],
+          g3_t: ['Wallet surakshit', 'वॉलेट सुरक्षित', 'Wallet protected'],
+          g3_p: ['Sirf owner paisa jod ya kam kar sakta hai, har badlav ka record.', 'सिर्फ़ मालिक पैसा जोड़ या कम कर सकता है, हर बदलाव का रिकॉर्ड।', 'Only the owner can add or deduct money, and every change is recorded.'],
+          g4_t: ['Paisa aapke paas', 'पैसा आपके पास', 'Money stays with you'],
+          g4_p: ['UPI seedha aapke account mein, beech mein koi nahi.', 'UPI सीधे आपके खाते में, बीच में कोई नहीं।', 'UPI goes straight to your account, nobody in between.'],
+          q_title: ['Aksar puchhe jaane wale sawaal', 'अक्सर पूछे जाने वाले सवाल', 'Common questions'],
+          q1: ['Customer ko app download karni padegi?', 'क्या ग्राहक को ऐप डाउनलोड करनी पड़ेगी?', 'Do customers have to download an app?'],
+          a1: ['Nahi. Customer counter ka QR scan karta hai aur link khul jata hai. Chahe to "Add to Home screen" karke app ki tarah rakh sakta hai.', 'नहीं। ग्राहक काउंटर का QR स्कैन करता है और लिंक खुल जाता है। चाहे तो "Add to Home screen" करके ऐप की तरह रख सकता है।', 'No. They scan the QR at the counter and the link opens. They can "Add to Home screen" to keep it like an app.'],
+          q2: ['Kya yeh Hindi mein chalta hai?', 'क्या यह हिंदी में चलता है?', 'Does it work in Hindi?'],
+          a2: ['Haan. Hindi, English aur Hinglish — har koi apni bhasha chun sakta hai.', 'हाँ। हिंदी, English और Hinglish — हर कोई अपनी भाषा चुन सकता है।', 'Yes. Hindi, English and Hinglish — everyone picks their own language.'],
+          q3: ['Wallet ka paisa kahan jata hai?', 'वॉलेट का पैसा कहाँ जाता है?', 'Where does wallet money go?'],
+          a3: ['Seedha aapke paas — cash ya aapke UPI mein. Wallet sirf aapke salon mein chalta hai: na cash nikalna, na transfer.', 'सीधे आपके पास — कैश या आपके UPI में। वॉलेट सिर्फ़ आपके सैलून में चलता है: न कैश निकालना, न ट्रांसफ़र।', 'Straight to you — cash or your UPI. The wallet works only at your salon: no cash-out, no transfer.'],
+          q4: ['Kitne barbers jod sakte hain?', 'कितने बार्बर जोड़ सकते हैं?', 'How many barbers can I add?'],
+          a4: ['Jitne chahein. Har barber apne number se login karke sirf apna kaam dekhta hai.', 'जितने चाहें। हर बार्बर अपने नंबर से लॉगिन करके सिर्फ़ अपना काम देखता है।', 'As many as you like. Each barber logs in with their number and sees only their own work.'],
+          q5: ['Internet kam ho to?', 'इंटरनेट कमज़ोर हो तो?', 'What if the internet is slow?'],
+          a5: ['App halki hai aur ek baar khulne ke baad phone mein save rehti hai, isliye slow internet par bhi chalti hai.', 'ऐप हल्की है और एक बार खुलने के बाद फ़ोन में सेव रहती है, इसलिए धीमे इंटरनेट पर भी चलती है।', 'The app is light and stays saved on the phone after the first visit, so it works on slow internet too.'],
+          end_title: ['Aaj se har customer ko yaad rakho', 'आज से हर ग्राहक को याद रखिए', 'Start remembering every customer today'],
+          end_p: ['Apne mobile number se login karo aur 2 minute mein apna salon banao.', 'अपने मोबाइल नंबर से लॉगिन करें और 2 मिनट में अपना सैलून बनाएँ।', 'Log in with your mobile number and set up your salon in 2 minutes.'],
+          footer_app: ['App kholo', 'ऐप खोलें', 'Open the app'],
+        };
+        const IDX = { hinglish: 0, hi: 1, en: 2 };
+        const KEY = 'baarbaar-prefs'; // shared with the app, so it opens in the same language
+        const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { return {}; } };
+        const apply = (lang) => {
+          const i = IDX[lang] ?? 0;
+          document.querySelectorAll('[data-t]').forEach((el) => {
+            const row = T[el.getAttribute('data-t')];
+            if (!row) return;
+            if (el.hasAttribute('data-html')) el.innerHTML = row[i];
+            else el.textContent = row[i];
+          });
+          document.documentElement.lang = lang === 'en' ? 'en-IN' : 'hi-IN';
+          document.getElementById('lang').value = lang;
+        };
+        const sel = document.getElementById('lang');
+        const saved = read().lang;
+        apply(saved && IDX[saved] !== undefined ? saved : 'hinglish');
+        sel.addEventListener('change', () => {
+          apply(sel.value);
+          try { localStorage.setItem(KEY, JSON.stringify({ ...read(), lang: sel.value })); } catch (e) { /* private mode */ }
+        });
+        document.getElementById('yr').textContent = new Date().getFullYear();
+      }
+    </script>
+  </body>
+</html>

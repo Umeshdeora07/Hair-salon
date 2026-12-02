@@ -28,7 +28,7 @@ Language: **Hinglish, हिंदी or English**, chosen on first open and cha
 3. **Create the database** — *Build → Firestore Database → Create database* → location **asia-south1 (Mumbai)** → *Production mode*.
 4. **Paste the security rules** — *Firestore → Rules* → replace everything with the contents of [`firestore.rules`](firestore.rules) → *Publish*.
 5. **Connect the app** — *Project settings (⚙) → Your apps → Web (`</>`)* → register an app → copy the `firebaseConfig` values into [`src/firebase-config.ts`](src/firebase-config.ts). (These values are not secret; the security rules protect the data.)
-6. **Publish the website** — on GitHub: *Settings → Pages → Build and deployment → Source: GitHub Actions*. Every push then rebuilds the site at **<https://umeshdeora07.github.io/Hair-salon/>**.
+6. **Publish the website** — on GitHub: *Settings → Pages → Build and deployment → Source: GitHub Actions*. Every push then rebuilds the site: the home page at **<https://umeshdeora07.github.io/Hair-salon/>** and the app at **<https://umeshdeora07.github.io/Hair-salon/app/>**.
 7. **Real SMS for everyone** (when you're ready) — Firebase sends real OTP SMS only on the pay-as-you-go **Blaze** plan: *Upgrade* in the console and set a budget alert (e.g. ₹500/month). An SMS to India costs about $0.07 (≈ ₹6) and the first 10 per day are free. People stay logged in, so they normally need an OTP only once per phone. The database itself stays within Firebase's free daily quota for a small salon.
 
 Then: open the link on your phone → log in → **"Mera salon hai"** → register → add barbers → put the QR on the counter.
@@ -76,6 +76,7 @@ npm run test:rules                # security-rule tests (emulator must be runnin
 ```
 
 ```
+landing/index.html       the home page (site root); the app is built into dist/app/
 src/firebase-config.ts   your Firebase web config
 firestore.rules          who can read / write what
 src/lib/store.ts         login → role → live data; saves changes to Firestore
