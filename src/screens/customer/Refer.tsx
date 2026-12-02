@@ -123,22 +123,31 @@ export default function CustomerRefer() {
             <input className="input" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))} />
           </div>
         </Field>
-        <button
-          className="btn wa lg block"
-          disabled={phone.length !== 10}
-          onClick={() => {
-            const ok = attempt(() => mutate((d) => inviteFriend(d, me.id, name, phone, new Date())));
-            if (ok) {
-              window.open(waLink(phone, message), '_blank');
+        {phone.length !== 10 ? (
+          <button className="btn wa lg block" disabled>
+            <Send size={18} /> {tr('WhatsApp par invite bhejo', 'व्हाट्सऐप पर इनवाइट भेजें', 'Send invite on WhatsApp')}
+          </button>
+        ) : (
+          <a
+            className="btn wa lg block"
+            href={waLink(phone, message)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => {
+              const ok = attempt(() => mutate((d) => inviteFriend(d, me.id, name, phone, new Date())));
+              if (!ok) {
+                e.preventDefault();
+                return;
+              }
               setOpen(false);
               setName('');
               setPhone('');
-              toast(tr('Invite bhej diya ✅', 'इनवाइट भेज दिया ✅', 'Invite sent ✅'));
-            }
-          }}
-        >
-          <Send size={18} /> {tr('WhatsApp par invite bhejo', 'व्हाट्सऐप पर इनवाइट भेजें', 'Send invite on WhatsApp')}
-        </button>
+              toast(tr('Invite list mein jud gaya ✅', 'इनवाइट सूची में जुड़ गया ✅', 'Added to your invites ✅'));
+            }}
+          >
+            <Send size={18} /> {tr('WhatsApp par invite bhejo', 'व्हाट्सऐप पर इनवाइट भेजें', 'Send invite on WhatsApp')}
+          </a>
+        )}
       </Sheet>
     </Page>
   );

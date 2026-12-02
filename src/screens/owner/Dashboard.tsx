@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { Download, FileText, Gift, Send, Sheet as SheetIcon, TrendingUp, Wallet } from 'lucide-react';
 import { useDB, mutate } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
-import { go } from '../../lib/router';
+import { go, isEmbedded } from '../../lib/router';
 import { tr } from '../../lib/i18n';
 import { addDays, addMonths, dayKey, endOfDay, fmtDate, fmtHour, fromDayKey, num, rupee, startOfDay, startOfMonth, weekdayName } from '../../lib/format';
 import {
@@ -100,9 +100,11 @@ export default function OwnerDashboard() {
       title={tr('Dashboard', 'डैशबोर्ड', 'Dashboard')}
       sub={`${s.name} · ${fmtDate(now, true)}`}
       actions={
-        <button className="icon-btn" aria-label="Download" onClick={() => setDlOpen(true)}>
-          <Download size={22} />
-        </button>
+        isEmbedded ? undefined : (
+          <button className="icon-btn" aria-label="Download" onClick={() => setDlOpen(true)}>
+            <Download size={22} />
+          </button>
+        )
       }
     >
       <div className="hero-stats">

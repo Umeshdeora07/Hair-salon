@@ -4,7 +4,8 @@ import { go } from '../../lib/router';
 import { tr } from '../../lib/i18n';
 import { appLink, salonOf } from '../../lib/selectors';
 import { planReminders } from '../../lib/actions';
-import { Page, toast } from '../../components/ui';
+import { useState } from 'react';
+import { Page, Sheet, toast } from '../../components/ui';
 import { useNow } from '../../lib/hooks';
 import { APP_NAME } from '../../config';
 
@@ -15,6 +16,7 @@ export default function OwnerMore() {
   const queued = db.messages.filter((m) => m.salonId === db.salonId && m.status === 'queued' && m.channel !== 'app').length;
   const dueCount = planReminders(db, now).filter((p) => p.status !== 'skip').length;
   const link = appLink(db);
+  const [resetOpen, setResetOpen] = useState(false);
 
   const items = [
     { to: '/o/offers', icon: Megaphone, title: tr('Offers aur messages', 'ऑफ़र और संदेश', 'Offers & messages'), sub: tr('Happy hours, festival, birthday, win-back, templates', 'हैप्पी ऑवर, त्योहार, जन्मदिन, वापसी, टेम्पलेट', 'Happy hours, festivals, birthdays, win-back, templates') },
@@ -62,18 +64,23 @@ export default function OwnerMore() {
         <div className="tiny faint">{tr('Counter ke liye QR poster follow-up 6 mein aayega', 'काउंटर के लिए QR पोस्टर फ़ॉलो-अप 6 में आएगा', 'QR poster for the counter comes in follow-up 6')}</div>
       </div>
 
-      <button
-        className="btn block"
-        onClick={() => {
-          if (confirm(tr('Demo data reset karein? Aapke saare badlav hat jayenge.', 'डेमो डेटा रीसेट करें? आपके सारे बदलाव हट जाएँगे।', 'Reset demo data? All your changes will be lost.'))) {
-            resetDemo();
-            go('/o/dashboard', true);
-            toast(tr('Demo data naya ho gaya', 'डेमो डेटा नया हो गया', 'Demo data reset'));
-          }
-        }}
-      >
+      <button className="btn block" onClick={() => setResetOpen(true)}>
         <RotateCcw size={18} /> {tr('Demo data reset karo', 'डेमो डेटा रीसेट करें', 'Reset demo data')}
       </button>
+      <Sheet open={resetOpen} title={tr('Demo data reset karein?', 'डेमो डेटा रीसेट करें?', 'Reset demo data?')} onClose={() => setResetOpen(false)}>
+        <div className="small muted">{tr('Aapke saare badlav hat jayenge aur aaj ke hisaab se naya sample data banega.', 'आपके सारे बदलाव हट जाएँगे और आज के हिसाब से नया सैंपल डेटा बनेगा।', 'All your changes are removed and fresh sample data is made for today.')}</div>
+        <button
+          className="btn danger lg block"
+          onClick={() => {
+            resetDemo();
+            setResetOpen(false);
+            go('/o/dashboard', true);
+            toast(tr('Demo data naya ho gaya', 'डेमो डेटा नया हो गया', 'Demo data reset'));
+          }}
+        >
+          {tr('Haan, reset karo', 'हाँ, रीसेट करें', 'Yes, reset')}
+        </button>
+      </Sheet>
       <div className="tiny faint center">
         {APP_NAME} · demo v0.1
       </div>

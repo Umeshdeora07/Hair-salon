@@ -11,13 +11,12 @@ import { Page, ReasonSheet, attempt } from '../../components/ui';
 import { rupee } from '../../lib/format';
 import { waLink } from '../../lib/util';
 
-export default function OwnerBillView({ id }: { id: string }) {
+export default function OwnerBillView({ id, isNew }: { id: string; isNew: boolean }) {
   const db = useDB();
   const now = useNow();
   const s = salonOf(db);
   const [del, setDel] = useState(false);
   const bill = db.bills.find((b) => b.id === id && b.salonId === db.salonId);
-  const isNew = location.hash.includes('new=1');
   if (!bill) return <Page title="Bill" backTo="/o/billing"><div className="empty">Bill not found</div></Page>;
   const c = db.customers.find((x) => x.id === bill.customerId);
   const near = (iso: string, ms: number) => Math.abs(new Date(iso).getTime() - new Date(bill.at).getTime()) < ms;

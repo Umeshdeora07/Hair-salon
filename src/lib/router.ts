@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 
 // Tiny hash router: works from any folder or static host, and the phone's
-// back button walks back through screens.
+// back button walks back through screens. When the app runs inside a frame
+// (an embedded preview), it keeps the route in memory instead of the URL.
 
 export interface Route {
   path: string;
@@ -9,13 +10,27 @@ export interface Route {
   q: URLSearchParams;
 }
 
-function parse(): Route {
-  const h = location.hash.replace(/^#/, '') || '/c/home';
-  const [p, qs] = h.split('?');
-  return { path: p, seg: p.split('/').filter(Boolean), q: new URLSearchParams(qs ?? '') };
+export const isEmbedded = (() => {
+  try {
+    return window.self !== window.top;
+  } catch {
+    return true;
+  }
+})();
+
+let memPath = '/c/home';
+const memStack: string[] = [];
+const memSubs = new Set<() => void>();
+let depth = 0;
+
+function current(): string {
+  return isEmbedded ? memPath : location.hash.replace(/^#/, '') || '/c/home';
 }
 
-let depth = 0;
+function parse(): Route {
+  const [p, qs] = current().split('?');
+  return { path: p, seg: p.split('/').filter(Boolean), q: new URLSearchParams(qs ?? '') };
+}
 
 export function useRoute(): Route {
   const [r, setR] = useState(parse);
@@ -24,6 +39,10 @@ export function useRoute(): Route {
       setR(parse());
       window.scrollTo(0, 0);
     };
+    if (isEmbedded) {
+      memSubs.add(on);
+      return () => void memSubs.delete(on);
+    }
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
@@ -31,6 +50,12 @@ export function useRoute(): Route {
 }
 
 export function go(path: string, replace = false) {
+  if (isEmbedded) {
+    if (!replace) memStack.push(memPath);
+    memPath = path;
+    memSubs.forEach((f) => f());
+    return;
+  }
   if (replace) {
     location.replace('#' + path);
   } else {
@@ -40,6 +65,11 @@ export function go(path: string, replace = false) {
 }
 
 export function back(fallback: string) {
+  if (isEmbedded) {
+    memPath = memStack.pop() ?? fallback;
+    memSubs.forEach((f) => f());
+    return;
+  }
   if (depth > 0) {
     depth--;
     history.back();

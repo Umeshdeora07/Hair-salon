@@ -14,7 +14,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { useDB, mutate } from './lib/store';
-import { go, useRoute, type Route } from './lib/router';
+import { go, isEmbedded, useRoute, type Route } from './lib/router';
 import { LANG_LABEL, setLang, tr } from './lib/i18n';
 import { barbersOf, customersOf, getCustomer, salonOf } from './lib/selectors';
 import { shade, tint } from './lib/util';
@@ -61,7 +61,7 @@ function Screen({ route, db }: { route: Route; db: DB }) {
       case 'billing':
         return <OwnerBilling key={route.q.toString()} route={route} />;
       case 'bill':
-        return <OwnerBillView id={id} />;
+        return <OwnerBillView key={id} id={id} isNew={route.q.get('new') === '1'} />;
       case 'customers':
         return id ? <OwnerCustomerDetail key={id} id={id} /> : <OwnerCustomers key={route.q.toString()} route={route} />;
       case 'services':
@@ -138,7 +138,16 @@ function BottomNav({ mode, route, loggedIn }: { mode: Mode; route: Route; logged
         const on = n.match.includes(page);
         const Icon = n.icon;
         return (
-          <a key={n.to} href={'#' + n.to} className={on ? 'on' : ''} aria-current={on ? 'page' : undefined}>
+          <a
+            key={n.to}
+            href={'#' + n.to}
+            className={on ? 'on' : ''}
+            aria-current={on ? 'page' : undefined}
+            onClick={(e) => {
+              e.preventDefault();
+              go(n.to);
+            }}
+          >
             <Icon size={24} />
             {n.label()}
           </a>
@@ -233,7 +242,7 @@ export default function App() {
   const mode = modeOf(route);
 
   useEffect(() => {
-    if (!location.hash) go('/c/home', true);
+    if (!isEmbedded && !location.hash) go('/c/home', true);
   }, []);
 
   useEffect(() => {
