@@ -101,9 +101,12 @@ export function logout() {
 
 export function authMessage(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
-  const msg = friendly(code) ?? ((e as Error)?.message || String(e));
-  // The code helps the owner (or support) see exactly what Firebase said.
-  return code ? `${msg} (${code})` : msg;
+  const raw = ((e as Error)?.message || String(e)).replace(/^Firebase:\s*/, '').trim();
+  const msg = friendly(code);
+  if (!msg) return raw;
+  // Firebase's own words (e.g. which setting blocks the SMS) help the owner fix it.
+  const detail = raw && !/^Error \(auth\/[\w-]+\)\.?$/.test(raw) ? raw : code;
+  return `${msg} — ${detail}`;
 }
 
 function friendly(code: string): string | undefined {
