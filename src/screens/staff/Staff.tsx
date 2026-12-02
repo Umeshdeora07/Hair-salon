@@ -36,35 +36,50 @@ export function StaffToday() {
   const waiting = db.queue.filter((q) => q.salonId === db.salonId && q.status === 'waiting').length;
 
   return (
-    <Page title={tr('Aaj', 'आज', 'Today')} sub={salonOf(db).name}>
-      <div className="card">
-        <div className="row">
-          <Avatar name={me.name} photo={me.photo} color={me.color} size={52} />
-          <div className="grow">
-            <div className="big">
-              {tr('Namaste', 'नमस्ते', 'Hello')}, {me.name.split(' ')[0]}
+    <Page
+      title={tr('Aaj', 'आज', 'Today')}
+      hero={
+        <>
+          <div className="hero-top">
+            <Avatar name={me.name} photo={me.photo} color="rgba(255,255,255,.22)" size={44} />
+            <div className="grow">
+              <div className="hero-title">
+                {tr('Namaste', 'नमस्ते', 'Hello')}, {me.name.split(' ')[0]}
+              </div>
+              <div className="hero-sub">
+                {salonOf(db).name} · {fmtDate(now, true)}
+              </div>
             </div>
-            <div className="small muted">{fmtDate(now, true)}</div>
+            <span className="hero-pill">{att === 'A' ? tr('Chhutti', 'छुट्टी', 'Off') : att === 'H' ? tr('Aadha din', 'आधा दिन', 'Half day') : tr('Haazir', 'हाज़िर', 'Present')}</span>
           </div>
-          <Badge tone={att === 'A' ? 'bad' : att === 'H' ? 'warn' : 'good'}>{att === 'A' ? tr('Chhutti', 'छुट्टी', 'Off') : att === 'H' ? tr('Aadha din', 'आधा दिन', 'Half day') : tr('Haazir', 'हाज़िर', 'Present')}</Badge>
+          <div className="hero-label">{tr('', 'आज की मेरी कमाई', 'My earnings today')}</div>
+          <div className="hero-amount">{rupee((earned * me.commission) / 100)}</div>
+          <div className="hero-meta">
+            <span>
+              {myBills.length} {tr('', 'ग्राहक', 'customers')} · {tr('', 'काम', 'work')} {rupee(earned)} · {me.commission}% {tr('', 'कमीशन', 'commission')}
+            </span>
+          </div>
+        </>
+      }
+    >
+      <div className="card">
+        <div className="row between">
+          <div className="bold">{tr('', 'वॉक-इन लाइन', 'Walk-in queue')}</div>
+          <span className="badge brand">
+            {waiting} {tr('', 'इंतज़ार में', 'waiting')}
+          </span>
         </div>
+        <button
+          className="btn primary lg block"
+          disabled={!waiting}
+          onClick={() => {
+            const e = mutate((d) => callNext(d, me.id, new Date()));
+            if (e) toast(`${e.name} ${tr('ko bulaya', 'को बुलाया', 'called')} 🔔`);
+          }}
+        >
+          <BellRing size={20} /> {tr('', 'अगला ग्राहक बुलाएँ', 'Call next customer')}
+        </button>
       </div>
-
-      <div className="grid3">
-        <div className="stat">
-          <span className="label">{tr('Customers', 'ग्राहक', 'Customers')}</span>
-          <span className="value">{myBills.length}</span>
-        </div>
-        <div className="stat">
-          <span className="label">{tr('Kaam', 'काम', 'Work')}</span>
-          <span className="value" style={{ fontSize: 18 }}>{rupee(earned)}</span>
-        </div>
-        <div className="stat">
-          <span className="label">{tr('Meri kamai', 'मेरी कमाई', 'My earning')}</span>
-          <span className="value good" style={{ fontSize: 18 }}>{rupee((earned * me.commission) / 100)}</span>
-        </div>
-      </div>
-
       {serving.map((q) => (
         <div key={q.id} className="card goodbox">
           <div className="small bold">{tr('Abhi aapki kursi par', 'अभी आपकी कुर्सी पर', 'In your chair now')}</div>
@@ -72,16 +87,6 @@ export function StaffToday() {
           <div className="small">{q.serviceIds.map((id) => svc.get(id)?.name).join(', ')}</div>
         </div>
       ))}
-      <button
-        className="btn primary lg block"
-        disabled={!waiting}
-        onClick={() => {
-          const e = mutate((d) => callNext(d, me.id, new Date()));
-          if (e) toast(`${e.name} ${tr('ko bulaya', 'को बुलाया', 'called')} 🔔`);
-        }}
-      >
-        <BellRing size={20} /> {tr(`Line se agla bulao (${waiting})`, `लाइन से अगला बुलाएँ (${waiting})`, `Call next from queue (${waiting})`)}
-      </button>
 
       <div className="section-title">{tr('Meri bookings aaj', 'मेरी बुकिंग आज', 'My bookings today')}</div>
       {bookings.length === 0 ? (

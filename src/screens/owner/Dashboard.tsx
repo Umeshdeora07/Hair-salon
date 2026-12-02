@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Download, FileText, Gift, Send, Sheet as SheetIcon, TrendingUp, Wallet } from 'lucide-react';
+import { BellRing, Download, FileText, Gift, Receipt, Send, Sheet as SheetIcon, TrendingUp, UserPlus, Users, Wallet } from 'lucide-react';
 import { useDB, mutate } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { go, isEmbedded } from '../../lib/router';
@@ -23,7 +23,7 @@ import {
 } from '../../lib/analytics';
 import { barbersOf, salonOf, serviceMap } from '../../lib/selectors';
 import { closingSummaryText, sendClosingSummary } from '../../lib/actions';
-import { Avatar, Delta, Page, Sheet, toast } from '../../components/ui';
+import { Avatar, Delta, Page, SalonLogo, Sheet, toast } from '../../components/ui';
 import { downloadFile, tint, waLink } from '../../lib/util';
 import type { PayMode } from '../../lib/types';
 
@@ -66,6 +66,7 @@ export default function OwnerDashboard() {
   }, [preset, cFrom, cTo, now]);
 
   const cards = earningsCards(db, now);
+  const todayBills = billsBetween(db, startOfDay(now), now);
   const bills = billsBetween(db, range.from, range.to);
   const revenue = bills.reduce((a, b) => a + b.total, 0);
   const split = paymentSplit(bills);
@@ -98,34 +99,76 @@ export default function OwnerDashboard() {
   return (
     <Page
       title={tr('Dashboard', 'डैशबोर्ड', 'Dashboard')}
-      sub={`${s.name} · ${fmtDate(now, true)}`}
-      actions={
-        isEmbedded ? undefined : (
-          <button className="icon-btn" aria-label="Download" onClick={() => setDlOpen(true)}>
-            <Download size={22} />
-          </button>
-        )
+      hero={
+        <>
+          <div className="hero-top">
+            <SalonLogo salon={s} size={44} />
+            <div className="grow">
+              <div className="hero-title">{s.name}</div>
+              <div className="hero-sub">{fmtDate(now, true)}</div>
+            </div>
+            {!isEmbedded && (
+              <button className="icon-btn" aria-label="Download" onClick={() => setDlOpen(true)}>
+                <Download size={22} />
+              </button>
+            )}
+          </div>
+          <div className="hero-label">{tr('', 'आज की कमाई', "Today's earnings")}</div>
+          <div className="hero-amount">{rupee(cards.today.value)}</div>
+          <div className="hero-meta">
+            <span>
+              {todayBills.length} {tr('', 'बिल', 'bills')} · {new Set(todayBills.map((b) => b.customerId)).size} {tr('', 'ग्राहक', 'customers')}
+            </span>
+            {cards.today.pct !== null && (
+              <span className="hero-pill">
+                {cards.today.pct >= 0 ? '▲' : '▼'} {Math.abs(cards.today.pct).toFixed(0)}% {tr('', 'कल से', 'vs yesterday')}
+              </span>
+            )}
+          </div>
+        </>
       }
     >
-      <div className="hero-stats">
-        <div className="stat">
-          <span className="label">{tr('Aaj', 'आज', 'Today')}</span>
-          <span className="value">{rupee(cards.today.value)}</span>
-          <Delta pct={cards.today.pct} dark />
-        </div>
+      <div className="quick">
+        <button onClick={() => go('/o/billing')}>
+          <span className="qi">
+            <Receipt size={24} />
+          </span>
+          {tr('', 'नया बिल', 'New bill')}
+        </button>
+        <button onClick={() => go('/o/billing?tab=queue')}>
+          <span className="qi green">
+            <UserPlus size={24} />
+          </span>
+          {tr('', 'वॉक-इन', 'Walk-in')}
+        </button>
+        <button onClick={() => go('/o/customers')}>
+          <span className="qi saffron">
+            <Users size={24} />
+          </span>
+          {tr('', 'ग्राहक', 'Customers')}
+        </button>
+        <button onClick={() => go('/o/reminders')}>
+          <span className="qi pink">
+            <BellRing size={24} />
+          </span>
+          {tr('', 'रिमाइंडर', 'Reminders')}
+        </button>
+      </div>
+
+      <div className="grid2">
         <div className="stat">
           <span className="label">{tr('Is mahine', 'इस महीने', 'This month')}</span>
-          <span className="value" style={{ fontSize: 18 }}>{rupee(cards.month.value)}</span>
+          <span className="value">{rupee(cards.month.value)}</span>
           <Delta pct={cards.month.pct} />
         </div>
         <div className="stat">
           <span className="label">{tr('Is saal', 'इस साल', 'This year')}</span>
-          <span className="value" style={{ fontSize: 18 }}>{rupee(cards.year.value)}</span>
+          <span className="value">{rupee(cards.year.value)}</span>
           <Delta pct={cards.year.pct} />
         </div>
       </div>
       <div className="tiny faint" style={{ marginTop: -8 }}>
-        {tr('% badlav: pichhle din / mahine / saal ke isi samay tak se', '% बदलाव: पिछले दिन / महीने / साल के इसी समय तक से', '% change vs the same point of the previous day / month / year')}
+        {tr('% badlav: pichhle din / mahine / saal ke isi samay tak se', '% बदलाव: पिछले महीने / साल के इसी समय तक से', '% change vs the same point of last month / year')}
       </div>
 
       <div className="card goodbox">

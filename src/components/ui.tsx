@@ -12,6 +12,7 @@ export function Page({
   actions,
   children,
   footer,
+  hero,
 }: {
   title: ReactNode;
   sub?: ReactNode;
@@ -19,7 +20,21 @@ export function Page({
   actions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
+  /** Colourful header used on home screens (replaces the plain title bar). */
+  hero?: ReactNode;
 }) {
+  if (hero) {
+    return (
+      <>
+        <header className="hero">
+          <h1 className="sr-only">{title}</h1>
+          {hero}
+        </header>
+        <div className={`content lifted${footer ? ' with-footer' : ''}`}>{children}</div>
+        {footer && <div className="footer-bar">{footer}</div>}
+      </>
+    );
+  }
   return (
     <>
       <header className="page-head">

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bell, CalendarClock, Clock, MapPin, RotateCcw, Sparkles, Star, Users } from 'lucide-react';
+import { Bell, CalendarClock, CalendarPlus, Clock, Gift, MapPin, RotateCcw, Sparkles, Star, Users, Wallet } from 'lucide-react';
 import { useDB, mutate } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { go } from '../../lib/router';
@@ -50,7 +50,11 @@ export function DueCard({ db, me, now }: { db: DB; me: Customer; now: Date }) {
         <div className="grow">
           <div className="bold" style={{ fontSize: 18 }}>{dueLine(due.daysLeft, due.serviceName)}</div>
           <div className={overdue ? 'small muted' : 'small muted'}>
-            {tr(`Pichhli visit: ${due.sinceDays} din pehle`, `पिछली विज़िट: ${due.sinceDays} दिन पहले`, `Last visit: ${due.sinceDays} days ago`)}
+            {due.sinceDays === 0
+              ? tr('', 'पिछली विज़िट: आज', 'Last visit: today')
+              : due.sinceDays === 1
+                ? tr('', 'पिछली विज़िट: कल', 'Last visit: yesterday')
+                : tr('', `पिछली विज़िट: ${due.sinceDays} दिन पहले`, `Last visit: ${due.sinceDays} days ago`)}
           </div>
         </div>
       </div>
@@ -159,45 +163,66 @@ export default function CustomerHome() {
 
   return (
     <Page
-      title={
-        <span className="row" style={{ gap: 10 }}>
-          <SalonLogo salon={s} size={36} />
-          <span className="ellipsis">{s.name}</span>
-        </span>
-      }
-      actions={
-        <button className="icon-btn" aria-label="Reminders" onClick={() => go('/c/reminders')}>
-          <Bell size={24} />
-          {recentInbox && <span className="dot" />}
-        </button>
+      title={s.name}
+      hero={
+        <>
+          <div className="hero-top">
+            <SalonLogo salon={s} size={44} />
+            <div className="grow">
+              <div className="hero-title">{s.name}</div>
+              <div className="hero-sub">{s.address || s.city}</div>
+            </div>
+            <button className="icon-btn" aria-label="Reminders" onClick={() => go('/c/reminders')}>
+              <Bell size={22} />
+              {recentInbox && <span className="dot" />}
+            </button>
+          </div>
+          <div className="hero-hello">
+            {tr('Namaste', 'नमस्ते', 'Hello')}, {me.name.split(' ')[0]} 👋
+          </div>
+          <div className="hero-label">{tr('Wallet balance', 'वॉलेट बैलेंस', 'Wallet balance')}</div>
+          <div className="hero-amount">{rupee(bal.total)}</div>
+          <div className="hero-meta">
+            <span>
+              {tr('Jama', 'जमा', 'Paid')} {rupee(bal.paid)} · {tr('Bonus', 'बोनस', 'Bonus')} {rupee(bal.bonus)}
+            </span>
+            {expiring && (
+              <span className="hero-pill">
+                ⏳ {tr('', `${rupee(expiring.amount)} बोनस ${fmtDay(expiring.date, now)} ख़त्म`, `${rupee(expiring.amount)} bonus expires ${fmtDay(expiring.date, now)}`)}
+              </span>
+            )}
+          </div>
+        </>
       }
     >
-      <div>
-        <div className="big">
-          {tr('Namaste', 'नमस्ते', 'Hello')}, {me.name.split(' ')[0]} 👋
-        </div>
-        <div className="small muted row" style={{ gap: 4 }}>
-          <MapPin size={14} /> {s.address}
-        </div>
+      <div className="quick">
+        <button onClick={() => go('/c/book')}>
+          <span className="qi">
+            <CalendarPlus size={24} />
+          </span>
+          {tr('', 'बुक करें', 'Book')}
+        </button>
+        <button onClick={() => go('/c/book?tab=queue')}>
+          <span className="qi green">
+            <Users size={24} />
+          </span>
+          {tr('', 'लाइन में लगें', 'Walk-in')}
+        </button>
+        <button onClick={() => go('/c/wallet')}>
+          <span className="qi saffron">
+            <Wallet size={24} />
+          </span>
+          {tr('', 'टॉप-अप', 'Top-up')}
+        </button>
+        <button onClick={() => go('/c/refer')}>
+          <span className="qi pink">
+            <Gift size={24} />
+          </span>
+          {tr('', 'रेफ़र करें', 'Refer')}
+        </button>
       </div>
 
       {myQueue && <QueueCard db={db} id={myQueue.id} now={now} />}
-
-      <button className="card brand tap" style={{ textAlign: 'left' }} onClick={() => go('/c/wallet')}>
-        <div className="row between">
-          <span className="small muted">{tr('Wallet balance', 'वॉलेट बैलेंस', 'Wallet balance')}</span>
-          <Badge tone="dark">{tr('Top-up par bonus', 'टॉप-अप पर बोनस', 'Bonus on top-up')}</Badge>
-        </div>
-        <div className="huge num">{rupee(bal.total)}</div>
-        <div className="small muted">
-          {tr('Jama', 'जमा', 'Paid')} {rupee(bal.paid)} · Bonus {rupee(bal.bonus)}
-        </div>
-        {expiring && (
-          <div className="small" style={{ background: 'rgba(255,255,255,.16)', borderRadius: 10, padding: '6px 10px' }}>
-            ⏳ {tr(`${rupee(expiring.amount)} bonus ${fmtDay(expiring.date, now)} expire hoga`, `${rupee(expiring.amount)} बोनस ${fmtDay(expiring.date, now)} ख़त्म होगा`, `${rupee(expiring.amount)} bonus expires ${fmtDay(expiring.date, now)}`)}
-          </div>
-        )}
-      </button>
 
       {up ? (
         <div className="card">
@@ -252,7 +277,7 @@ export default function CustomerHome() {
       )}
 
       {(hh || offers.length > 0) && (
-        <div className="card" style={{ background: 'linear-gradient(135deg,#fff6ea,#fff)' }}>
+        <div className="card" style={{ background: 'linear-gradient(140deg,#fff3dc,#ffffff 70%)' }}>
           <div className="bold row" style={{ gap: 6 }}>
             <Sparkles size={18} color="#f2a600" /> {tr('Aaj ka offer', 'आज का ऑफ़र', "Today's offer")}
           </div>
@@ -280,19 +305,6 @@ export default function CustomerHome() {
 
       {showRate && last && <RateCard db={db} billId={last.id} now={now} />}
 
-      {!myQueue && (
-        <button className="card tap" style={{ textAlign: 'left' }} onClick={() => go('/c/book?tab=queue')}>
-          <div className="row">
-            <div className="ico">
-              <Users size={20} />
-            </div>
-            <div className="grow">
-              <div className="bold">{tr('Seedha aa rahe ho? Line mein lag jao', 'सीधे आ रहे हैं? लाइन में लगें', 'Walking in? Join the queue')}</div>
-              <div className="small muted">{tr('Ghar baithe apni baari dekho', 'घर बैठे अपनी बारी देखें', 'See your turn from home')}</div>
-            </div>
-          </div>
-        </button>
-      )}
     </Page>
   );
 }

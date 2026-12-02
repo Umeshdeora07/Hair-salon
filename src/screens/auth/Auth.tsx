@@ -21,26 +21,24 @@ import { Field, Seg } from '../../components/ui';
 import { rupee } from '../../lib/format';
 import type { Gender, Lang } from '../../lib/types';
 
-function Shell({ children, title, sub }: { children: ReactNode; title?: string; sub?: string }) {
+function Shell({ children, title, sub, card }: { children: ReactNode; title?: string; sub?: string; card?: boolean }) {
   return (
-    <div className="content" style={{ paddingTop: 28, paddingBottom: 40, minHeight: '100dvh' }}>
-      <div className="row" style={{ gap: 12 }}>
-        <div className="logo" style={{ width: 48, height: 48, fontSize: 18 }}>
-          <Scissors size={24} />
+    <div style={{ minHeight: '100dvh' }}>
+      <div className="auth-hero">
+        <div className="row" style={{ gap: 12 }}>
+          <div className="logo" style={{ width: 46, height: 46 }}>
+            <Scissors size={24} />
+          </div>
+          <div className="grow">
+            <div style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.01em' }}>{APP_NAME}</div>
+            <div className="tiny" style={{ opacity: 0.85 }}>{tr('', 'सैलून का वॉलेट, रिमाइंडर और बिलिंग', 'Salon wallet, reminders and billing')}</div>
+          </div>
+          <LangSelect />
         </div>
-        <div className="grow">
-          <div className="big">{APP_NAME}</div>
-          <div className="small muted">{tr('Salon ka wallet, reminder aur billing', 'सैलून का वॉलेट, रिमाइंडर और बिलिंग', 'Salon wallet, reminders and billing')}</div>
-        </div>
-        <LangSelect />
+        {title && <h1>{title}</h1>}
+        {sub && <p className="lead">{sub}</p>}
       </div>
-      {title && (
-        <div style={{ marginTop: 10 }}>
-          <h1 style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.15 }}>{title}</h1>
-          {sub && <div className="muted" style={{ marginTop: 4 }}>{sub}</div>}
-        </div>
-      )}
-      {children}
+      <div className="auth-body">{card ? <div className="card" style={{ gap: 14 }}>{children}</div> : children}</div>
     </div>
   );
 }
@@ -162,7 +160,7 @@ export function PhoneLogin() {
   };
 
   return (
-    <Shell title={tr('Mobile number se login', 'मोबाइल नंबर से लॉगिन', 'Log in with your mobile number')} sub={tr('Owner, barber ya customer — sab apne number se. App apne aap sahi screen kholega.', 'मालिक, बार्बर या ग्राहक — सब अपने नंबर से। ऐप अपने आप सही स्क्रीन खोलेगा।', 'Owner, barber or customer — everyone uses their own number. The app opens the right screen by itself.')}>
+    <Shell card title={tr('Mobile number se login', 'मोबाइल नंबर से लॉगिन', 'Log in with your mobile number')} sub={tr('Owner, barber ya customer — sab apne number se. App apne aap sahi screen kholega.', 'मालिक, बार्बर या ग्राहक — सब अपने नंबर से। ऐप अपने आप सही स्क्रीन खोलेगा।', 'Owner, barber or customer — everyone uses their own number. The app opens the right screen by itself.')}>
       <SalonBadge />
       {!conf ? (
         <>
@@ -432,7 +430,7 @@ function JoinSalon({ slug, embedded, onCancel }: { slug: string; embedded?: bool
 
   if (embedded) return <div className="col">{body}{onCancel && <button className="btn ghost block" onClick={onCancel}>{tr('Wapas', 'वापस', 'Back')}</button>}</div>;
   return (
-    <Shell title={tr('Salon se judiye', 'सैलून से जुड़ें', 'Join the salon')} sub={`+91 ${s.phone?.slice(3)}`}>
+    <Shell card title={tr('Salon se judiye', 'सैलून से जुड़ें', 'Join the salon')} sub={`+91 ${s.phone?.slice(3)}`}>
       {body}
       <button
         className="btn ghost block"
