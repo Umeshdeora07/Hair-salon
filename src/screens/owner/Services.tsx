@@ -4,7 +4,7 @@ import { useDB, mutate } from '../../lib/store';
 import { tr } from '../../lib/i18n';
 import { rupee } from '../../lib/format';
 import { combosOf, salonOf, serviceMap, servicesOf } from '../../lib/selectors';
-import { CATEGORIES } from '../../lib/seed';
+import { CATEGORIES } from '../../lib/defaults';
 import { Badge, Field, Page, Seg, Sheet, Toggle, ToggleRow, toast } from '../../components/ui';
 import { sum, uid } from '../../lib/util';
 import type { Combo, Gender, Service } from '../../lib/types';

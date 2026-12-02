@@ -19,7 +19,7 @@ import {
   waitingQueue,
 } from '../../lib/selectors';
 import { createBooking, joinQueue } from '../../lib/actions';
-import { CATEGORIES } from '../../lib/seed';
+import { CATEGORIES } from '../../lib/defaults';
 import { Avatar, Badge, Page, Seg, attempt } from '../../components/ui';
 import { AddonStrip, ComboStrip } from '../../components/shared';
 import { QueueCard } from './Home';

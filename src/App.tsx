@@ -1,25 +1,14 @@
 import { useEffect, type CSSProperties } from 'react';
-import {
-  BarChart3,
-  CalendarCheck,
-  CalendarPlus,
-  Gift,
-  Home,
-  IndianRupee,
-  Menu,
-  Receipt,
-  Scissors,
-  User,
-  Users,
-  Wallet,
-} from 'lucide-react';
-import { useDB, mutate } from './lib/store';
-import { go, isEmbedded, useRoute, type Route } from './lib/router';
-import { LANG_LABEL, setLang, tr } from './lib/i18n';
-import { barbersOf, customersOf, getCustomer, salonOf } from './lib/selectors';
+import { BarChart3, CalendarCheck, CalendarPlus, Gift, Home, IndianRupee, Menu, Receipt, Scissors, User, Users, Wallet } from 'lucide-react';
+import { onStoreError, useDB, useSession } from './lib/store';
+import { go, useRoute, type Route } from './lib/router';
+import { setLang, tr } from './lib/i18n';
+import { getCustomer, salonOf } from './lib/selectors';
 import { shade, tint } from './lib/util';
-import { Toasts } from './components/ui';
-import type { DB, Lang } from './lib/types';
+import { Toasts, toast } from './components/ui';
+import type { DB, Role } from './lib/types';
+
+import { ChooseRole, LanguagePicker, PhoneLogin, SetupNeeded, Splash, Welcome } from './screens/auth/Auth';
 
 import CustomerHome from './screens/customer/Home';
 import CustomerBook from './screens/customer/Book';
@@ -27,7 +16,6 @@ import CustomerWallet from './screens/customer/Wallet';
 import CustomerRefer from './screens/customer/Refer';
 import CustomerProfile from './screens/customer/Profile';
 import CustomerReminders from './screens/customer/Reminders';
-import CustomerLogin from './screens/customer/Login';
 
 import OwnerDashboard from './screens/owner/Dashboard';
 import OwnerBilling from './screens/owner/Billing';
@@ -46,18 +34,15 @@ import OwnerBills from './screens/owner/Bills';
 
 import { StaffToday, StaffEarnings } from './screens/staff/Staff';
 
-type Mode = 'customer' | 'owner' | 'staff';
+onStoreError((msg) => toast(msg, true));
 
-function modeOf(r: Route): Mode {
-  return r.seg[0] === 'o' ? 'owner' : r.seg[0] === 's' ? 'staff' : 'customer';
-}
+const PREFIX: Record<Role, string> = { owner: 'o', staff: 's', customer: 'c' };
+const HOME: Record<Role, string> = { owner: '/o/dashboard', staff: '/s/today', customer: '/c/home' };
 
-function Screen({ route, db }: { route: Route; db: DB }) {
-  const [m, page, id] = route.seg;
-  if (m === 'o') {
+function Screen({ route, db, role }: { route: Route; db: DB; role: Role }) {
+  const [, page, id] = route.seg;
+  if (role === 'owner') {
     switch (page) {
-      case 'dashboard':
-        return <OwnerDashboard />;
       case 'billing':
         return <OwnerBilling key={route.q.toString()} route={route} />;
       case 'bill':
@@ -86,12 +71,8 @@ function Screen({ route, db }: { route: Route; db: DB }) {
         return <OwnerDashboard />;
     }
   }
-  if (m === 's') {
-    return page === 'earnings' ? <StaffEarnings /> : <StaffToday />;
-  }
-  // Customer side needs a login (mobile + OTP).
-  const me = getCustomer(db, db.ui.customerId);
-  if (!me || page === 'login') return <CustomerLogin route={route} />;
+  if (role === 'staff') return page === 'earnings' ? <StaffEarnings /> : <StaffToday />;
+  if (!getCustomer(db, db.ui.customerId)) return <Splash />;
   switch (page) {
     case 'book':
       return <CustomerBook key={route.q.toString()} route={route} />;
@@ -108,13 +89,13 @@ function Screen({ route, db }: { route: Route; db: DB }) {
   }
 }
 
-const NAV: Record<Mode, { to: string; match: string[]; icon: typeof Home; label: () => string }[]> = {
+const NAV: Record<Role, { to: string; match: string[]; icon: typeof Home; label: () => string }[]> = {
   customer: [
     { to: '/c/home', match: ['home', 'reminders'], icon: Home, label: () => tr('Home', 'होम', 'Home') },
     { to: '/c/book', match: ['book'], icon: CalendarPlus, label: () => tr('Book', 'बुक', 'Book') },
     { to: '/c/wallet', match: ['wallet'], icon: Wallet, label: () => tr('Wallet', 'वॉलेट', 'Wallet') },
     { to: '/c/refer', match: ['refer'], icon: Gift, label: () => tr('Refer', 'रेफ़र', 'Refer') },
-    { to: '/c/profile', match: ['profile', 'login'], icon: User, label: () => tr('Profile', 'प्रोफ़ाइल', 'Profile') },
+    { to: '/c/profile', match: ['profile'], icon: User, label: () => tr('Profile', 'प्रोफ़ाइल', 'Profile') },
   ],
   owner: [
     { to: '/o/dashboard', match: ['dashboard'], icon: BarChart3, label: () => tr('Dashboard', 'डैशबोर्ड', 'Dashboard') },
@@ -129,12 +110,11 @@ const NAV: Record<Mode, { to: string; match: string[]; icon: typeof Home; label:
   ],
 };
 
-function BottomNav({ mode, route, loggedIn }: { mode: Mode; route: Route; loggedIn: boolean }) {
-  if (mode === 'customer' && !loggedIn) return null;
-  const page = route.seg[1] ?? (mode === 'owner' ? 'dashboard' : mode === 'staff' ? 'today' : 'home');
+function BottomNav({ role, route }: { role: Role; route: Route }) {
+  const page = route.seg[1] ?? HOME[role].split('/')[2];
   return (
     <nav className="nav">
-      {NAV[mode].map((n) => {
+      {NAV[role].map((n) => {
         const on = n.match.includes(page);
         const Icon = n.icon;
         return (
@@ -157,113 +137,46 @@ function BottomNav({ mode, route, loggedIn }: { mode: Mode; route: Route; logged
   );
 }
 
-function DemoBar({ mode, db }: { mode: Mode; db: DB }) {
-  const customers = customersOf(db).slice().sort((a, b) => (a.id === 'cus_rahul' ? -1 : b.id === 'cus_rahul' ? 1 : a.name.localeCompare(b.name)));
-  return (
-    <div className="demobar">
-      <span className="tag">DEMO</span>
-      <div className="seg">
-        {(
-          [
-            ['customer', tr('Customer', 'ग्राहक', 'Customer'), '/c/home'],
-            ['owner', tr('Owner', 'मालिक', 'Owner'), '/o/dashboard'],
-            ['staff', tr('Barber', 'बार्बर', 'Barber'), '/s/today'],
-          ] as const
-        ).map(([m, label, to]) => (
-          <button key={m} className={mode === m ? 'on' : ''} onClick={() => go(to)}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {mode === 'customer' && (
-        <select
-          className="persona"
-          aria-label="Demo customer"
-          value={db.ui.customerId ?? ''}
-          onChange={(e) =>
-            mutate((d) => {
-              d.ui.customerId = e.target.value || undefined;
-            })
-          }
-        >
-          <option value="">{tr('Logged out', 'लॉग आउट', 'Logged out')}</option>
-          {customers.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </select>
-      )}
-      {mode === 'staff' && (
-        <select
-          className="persona"
-          aria-label="Demo barber"
-          value={db.ui.barberId ?? ''}
-          onChange={(e) =>
-            mutate((d) => {
-              d.ui.barberId = e.target.value;
-            })
-          }
-        >
-          {barbersOf(db).map((b) => (
-            <option key={b.id} value={b.id}>
-              {b.name}
-            </option>
-          ))}
-        </select>
-      )}
-      {mode === 'owner' && (
-        <select
-          className="persona"
-          aria-label="Language"
-          value={db.ui.lang}
-          onChange={(e) =>
-            mutate((d) => {
-              d.ui.lang = e.target.value as Lang;
-            })
-          }
-        >
-          {(Object.keys(LANG_LABEL) as Lang[]).map((l) => (
-            <option key={l} value={l}>
-              {LANG_LABEL[l]}
-            </option>
-          ))}
-        </select>
-      )}
-    </div>
-  );
-}
-
 export default function App() {
   const route = useRoute();
   const db = useDB();
+  const session = useSession();
   setLang(db.ui.lang);
-  const salon = salonOf(db);
-  const mode = modeOf(route);
+  const salon = db.salons[0] ? salonOf(db) : undefined;
+  const color = salon?.color ?? '#4338ca';
+  const role = session.status === 'ready' ? session.role : undefined;
+
+  // Each role stays on its own screens: a link to another role's page opens this role's home.
+  useEffect(() => {
+    if (role && route.seg[0] !== PREFIX[role]) go(HOME[role], true);
+  }, [role, route.seg]);
 
   useEffect(() => {
-    if (!isEmbedded && !location.hash) go('/c/home', true);
-  }, []);
-
-  useEffect(() => {
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', salon.color);
-    document.title = mode === 'customer' ? salon.name : `${salon.name} · ${mode === 'owner' ? 'Owner' : 'Barber'}`;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', color);
+    document.title = salon ? salon.name : 'BaarBaar';
     document.documentElement.lang = db.ui.lang === 'en' ? 'en-IN' : 'hi-IN';
-  }, [salon.color, salon.name, mode, db.ui.lang]);
+  }, [color, salon, db.ui.lang]);
 
-  const vars = {
-    '--brand': salon.color,
-    '--brand-dark': shade(salon.color, 0.22),
-    '--brand-soft': tint(salon.color, 0.11),
-  } as CSSProperties;
+  const vars = { '--brand': color, '--brand-dark': shade(color, 0.22), '--brand-soft': tint(color, 0.11) } as CSSProperties;
 
-  const loggedIn = !!getCustomer(db, db.ui.customerId);
+  let body;
+  if (session.status === 'setup') body = <SetupNeeded />;
+  else if (!session.langChosen) body = <LanguagePicker />;
+  else if (session.status === 'signedOut') body = <PhoneLogin />;
+  else if (session.status === 'choose') body = <ChooseRole />;
+  else if (session.status === 'noLink') body = <Welcome />;
+  else if (session.status === 'ready' && role && route.seg[0] === PREFIX[role])
+    body = (
+      <>
+        <Screen route={route} db={db} role={role} />
+        <BottomNav role={role} route={route} />
+      </>
+    );
+  else body = <Splash />;
 
   return (
     <div className="app" style={vars}>
-      <DemoBar mode={mode} db={db} />
-      <Screen route={route} db={db} />
-      <BottomNav mode={mode} route={route} loggedIn={loggedIn || mode !== 'customer'} />
+      {body}
       <Toasts />
     </div>
   );

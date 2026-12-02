@@ -32,8 +32,10 @@ export function findCustomerByPhone(d: DB, phone: string): Customer | undefined 
   return customersOf(d).find((c) => c.phone === p);
 }
 
-export function walletBalance(c: Customer) {
-  const bonus = sum(c.wallet.lots, (l) => l.remaining);
+export function walletBalance(c: Customer, now = new Date()) {
+  // Bonus past its expiry date never counts, even before the owner's phone writes the expiry.
+  const t = now.toISOString();
+  const bonus = sum(c.wallet.lots, (l) => (l.expiresAt && l.expiresAt <= t ? 0 : l.remaining));
   return { paid: c.wallet.paid, bonus, total: c.wallet.paid + bonus };
 }
 
@@ -216,8 +218,20 @@ export function queuePosition(d: DB, entryId: ID, now: Date) {
   return { ahead, wait: Math.max(ahead === 0 && busyChairs < present ? 0 : 5, wait) };
 }
 
-/** Add-ons most often taken together with a service, from real bills. */
+/** Add-ons most often taken together with a service, from real bills.
+ *  Customers cannot read other people's bills, so they use the owner's summary. */
 export function mostTakenWith(d: DB, serviceId: ID, limit = 4): { serviceId: ID; count: number }[] {
+  if (d.ui.customerId) {
+    const svc = serviceMap(d);
+    return (salonOf(d)?.popularAddons?.[serviceId] ?? [])
+      .filter((id) => svc.get(id)?.active)
+      .slice(0, limit)
+      .map((id, i) => ({ serviceId: id, count: limit - i }));
+  }
+  return mostTakenWithFromBills(d, serviceId, limit).map((id, i) => ({ serviceId: id, count: limit - i }));
+}
+
+export function mostTakenWithFromBills(d: DB, serviceId: ID, limit = 4): ID[] {
   const svc = serviceMap(d);
   const counts = new Map<ID, number>();
   for (const b of billsOf(d)) {
@@ -231,9 +245,9 @@ export function mostTakenWith(d: DB, serviceId: ID, limit = 4): { serviceId: ID;
     }
   }
   return [...counts.entries()]
-    .sort((a, b) => b[1] - a[1])
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .slice(0, limit)
-    .map(([serviceId, count]) => ({ serviceId, count }));
+    .map(([id]) => id);
 }
 
 /** Friend's ₹50 off applies on the first bill of a referred customer. */

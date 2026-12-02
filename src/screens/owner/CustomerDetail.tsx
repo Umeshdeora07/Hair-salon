@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MessageCircle, Minus, Phone, Plus, Receipt, Undo2, Wallet } from 'lucide-react';
-import { useDB, mutate } from '../../lib/store';
+import { getPhoto, mutate, useDB } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { go } from '../../lib/router';
 import { tr } from '../../lib/i18n';
@@ -24,6 +24,10 @@ export default function OwnerCustomerDetail({ id }: { id: string }) {
   const [pack, setPack] = useState<WalletPack | null>(null);
   const [mode, setMode] = useState<PayMode>('cash');
   const [notes, setNotes] = useState(c?.notes ?? '');
+  const [photo, setPhoto] = useState<string | undefined>();
+  useEffect(() => {
+    if (c?.photoConsent) getPhoto(c.id).then(setPhoto).catch(() => {});
+  }, [c?.id, c?.photoConsent]);
   if (!c) return <Page title="Customer" backTo="/o/customers"><div className="empty">{tr('Customer nahi mila', 'ग्राहक नहीं मिला', 'Customer not found')}</div></Page>;
   const st = customerStats(db, c);
   const bal = walletBalance(c);
@@ -107,6 +111,12 @@ export default function OwnerCustomerDetail({ id }: { id: string }) {
         </div>
       </div>
 
+      {photo && (
+        <div className="card">
+          <div className="bold">{tr('Pichhli haircut ki photo', 'पिछली हेयरकट की फ़ोटो', 'Last haircut photo')}</div>
+          <img src={photo} alt="" style={{ borderRadius: 12, maxHeight: 280, objectFit: 'cover' }} />
+        </div>
+      )}
       <div className="card">
         <div className="bold">{tr('Notes', 'नोट्स', 'Notes')}</div>
         <textarea className="input" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr('e.g. short sides, no gel', 'जैसे: साइड छोटी, जेल नहीं', 'e.g. short sides, no gel')} />

@@ -60,7 +60,10 @@ export interface Template {
 
 export interface Salon {
   id: ID;
+  _v?: number; // bumped on every write; the server rejects stale writes
   slug: string;
+  ownerPhone: string; // '+91XXXXXXXXXX' — this number logs in as the owner
+  upiId: string; // salon's own UPI ID for the counter QR, e.g. kingscut@okaxis
   name: string;
   city: string;
   logo?: string; // data URL
@@ -87,6 +90,7 @@ export interface Salon {
   birthdayGift: { enabled: boolean; amount: number };
   winBack: { enabled: boolean; days: number; percent: number };
   happyHours: HappyHour[];
+  popularAddons?: Record<ID, ID[]>; // "Most taken with", refreshed from bills on the owner's phone
   createdAt: string;
 }
 
@@ -136,7 +140,8 @@ export interface BonusLot {
 }
 
 export interface Customer {
-  id: ID;
+  id: ID; // '+91' + phone, so a customer is the same person on every device
+  _v?: number;
   salonId: ID;
   name: string;
   phone: string; // 10 digits
@@ -150,7 +155,6 @@ export interface Customer {
   referredBy?: ID;
   notes: string;
   photoConsent: boolean;
-  lastPhoto?: string;
   deleted?: boolean;
   wallet: { paid: number; lots: BonusLot[] };
   reminder: { lastSentAt?: string; lastTemplateId?: ID; unanswered: number };
@@ -194,6 +198,7 @@ export interface Bill {
   salonId: ID;
   no: string;
   customerId: ID;
+  customerName?: string;
   barberId: ID;
   at: string;
   items: BillItem[];
@@ -219,7 +224,9 @@ export interface Booking {
   minutes: number;
   status: 'booked' | 'done' | 'cancelled' | 'noshow';
   source: 'app' | 'reminder' | 'owner';
+  customerName?: string;
   createdAt: string;
+  _pseudo?: boolean; // a busy slot from someone else's booking (no personal data)
 }
 
 export interface QueueEntry {
@@ -232,6 +239,7 @@ export interface QueueEntry {
   joinedAt: string;
   status: 'waiting' | 'serving' | 'done' | 'left';
   barberId?: ID;
+  _pseudo?: boolean; // someone else's place in the queue (no personal data)
 }
 
 export type MessageKind =
@@ -297,13 +305,13 @@ export interface Rating {
 
 export interface UIState {
   lang: Lang;
-  customerId?: ID; // logged-in customer in Customer view
-  barberId?: ID; // logged-in barber in Barber view
+  customerId?: ID; // the logged-in customer (customer role)
+  barberId?: ID; // the logged-in barber (staff role)
 }
 
 export interface DB {
-  version: number;
-  seededAt: string;
+  version?: number;
+  seededAt?: string;
   salonId: ID; // salon this device is showing
   salons: Salon[];
   services: Service[];

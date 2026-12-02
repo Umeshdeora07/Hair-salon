@@ -1,80 +1,90 @@
-# BaarBaar — salon wallet, reminders & billing (demo)
+# BaarBaar — salon wallet, reminders & billing
 
-First working version of the **Hair Salon App** prompt: a mobile-first web app (PWA) for Indian hair salons and barbershops that turns every walk-in into a saved customer who keeps coming back — prepaid wallet, smart reminders, add-ons, referrals — plus one owner dashboard for all earnings.
+A mobile-first web app (installable on the phone) for Indian hair salons and barbershops. It turns every walk-in into a saved customer who keeps coming back — prepaid wallet, smart reminders, add-ons, referrals — and gives the owner one dashboard for all earnings.
 
-This is the **"Build this first"** stage: every screen works with realistic sample data (1 salon, 3 barbers, 40 customers, 3 months of bills, wallet top-ups and referrals). Nothing real is connected yet: payments use a **Test Pay** button and WhatsApp messages go to an **outbox** with a "Send on WhatsApp" link.
+It is a real app: logins use the customer's mobile number + SMS OTP, and data is stored in **Firebase** (Google's database), with security rules so each salon's data stays separate and each person sees only what their role allows.
 
-## Run it
+## How login works
 
-```bash
-npm install
-npm run dev        # http://localhost:5173 (also on your phone over Wi-Fi)
-npm run build      # static files in dist/ — host anywhere (Netlify, Vercel, GitHub Pages)
-```
+Everyone opens the same link and logs in with **their own mobile number + OTP**. The app looks the number up and opens the right screens by itself:
 
-The black **DEMO** bar at the top switches between **Customer**, **Owner** and **Barber** views, so both sides can be shown on one phone. In Customer view you can pick which sample customer is logged in; in Owner view the same bar switches language (Hinglish / हिंदी / English).
+| Who | How they get access | What they see |
+|---|---|---|
+| **Owner** | Opens the app, logs in, taps **"Mera salon hai"** and registers the salon. That number becomes the owner. | Dashboard, billing, customers, services, staff, offers, reminders, expenses, settings. |
+| **Barber / staff** | The owner adds their name + mobile number in **More → Staff**. The barber then logs in with that number. | Only their own bookings, bills and commission (today and this month). |
+| **Customer** | Scans the salon's QR / opens its link (**More → QR / link**), logs in, enters their name. Or the owner bills them at the counter first — then they just log in and their history and wallet are already there. | Only their own wallet, visits, bookings, reminders and referrals. |
 
-Demo login: any 10-digit number, OTP **1234**. Rahul (the main sample customer) is `5550000001`.
-**Owner → More → Reset demo data** regenerates everything relative to today.
+One number can have more than one role (e.g. an owner who is also a customer elsewhere) — the app asks which account to open, and you can switch later.
 
-## Fill the [brackets]
+Language: **Hinglish, हिंदी or English**, chosen on first open and changeable any time (login screen, customer Profile, owner More, barber Today).
 
-`src/config.ts` holds the app name, demo salon name, city, number of sample customers and the demo OTP. Prices, wallet packs, referral amounts, reminder rules, GST, colours and every message template are editable inside the app (Owner → Services / More → Settings / Offers & messages).
+## Setup (one time, about 15 minutes)
 
-Sample phone numbers are in the 555… range on purpose (not an Indian mobile series), so tapping "Send on WhatsApp" in the demo can never message a real person.
+1. **Create a Firebase project** — go to <https://console.firebase.google.com> → *Add project* → name it (e.g. `baarbaar-salon`) → you can turn Google Analytics off → *Create*.
+2. **Turn on phone login** — *Build → Authentication → Get started → Sign-in method → Phone → Enable → Save*.
+   - Under *Phone numbers for testing*, add a few numbers with fixed codes (e.g. `+91 9999900001` → `123456`). These log in **free, without SMS** — use them to try everything.
+   - *Authentication → Settings → Authorized domains → Add domain*: `umeshdeora07.github.io`.
+   - *Authentication → Settings → SMS region policy*: allow only **India**. This stops SMS fraud from other countries.
+3. **Create the database** — *Build → Firestore Database → Create database* → location **asia-south1 (Mumbai)** → *Production mode*.
+4. **Paste the security rules** — *Firestore → Rules* → replace everything with the contents of [`firestore.rules`](firestore.rules) → *Publish*.
+5. **Connect the app** — *Project settings (⚙) → Your apps → Web (`</>`)* → register an app → copy the `firebaseConfig` values into [`src/firebase-config.ts`](src/firebase-config.ts). (These values are not secret; the security rules protect the data.)
+6. **Publish the website** — on GitHub: *Settings → Pages → Build and deployment → Source: GitHub Actions*. Every push then rebuilds the site at **<https://umeshdeora07.github.io/Hair-salon/>**.
+7. **Real SMS for everyone** (when you're ready) — Firebase sends real OTP SMS only on the pay-as-you-go **Blaze** plan: *Upgrade* in the console and set a budget alert (e.g. ₹500/month). An SMS to India costs about $0.07 (≈ ₹6) and the first 10 per day are free. People stay logged in, so they normally need an OTP only once per phone. The database itself stays within Firebase's free daily quota for a small salon.
+
+Then: open the link on your phone → log in → **"Mera salon hai"** → register → add barbers → put the QR on the counter.
+
+**Install on the phone:** Android (Chrome) ⋮ → *Add to Home screen / Install app*; iPhone (Safari) Share → *Add to Home Screen*.
 
 ## What's in it
 
-**Customer** (Home · Book · Wallet · Refer · Profile)
-- Wallet: big balance split into paid money and bonus, top-up packs (₹500→₹550, ₹1,000→₹1,150, ₹2,000→₹2,400), test UPI pay, full history, "You saved ₹X", 7-day bonus-expiry warning.
-- Reminders: "Your next haircut is due in X days" with today's free slots, WhatsApp / app / both, pause, inbox.
-- Booking: services + "Complete your look" add-ons (most taken with the main service, from real bills) + owner combos, optional barber, day and free slot. Or join the walk-in queue and see "3 people ahead, about 25 min".
-- Refer & earn: code, Share on WhatsApp, invite by number, friend list (Invited / Visited / Reward added).
-- Home: wallet, due date, upcoming booking, today's offer, one-tap "Book same as last time", rate last visit (4–5★ → Google review).
-- Profile: visit history with bills, last-haircut photo (opt-in), notifications, language, delete account.
+**Customer** (Home · Book · Wallet · Refer · Profile) — wallet balance (paid + bonus), packs, history, "You saved ₹X", bonus-expiry warning; "next haircut due in X days" with today's free slots; booking with "Complete your look" add-ons and combos, optional barber, free slots; walk-in queue with live position; refer & earn with WhatsApp share; visit history, rating (4–5★ → Google review), haircut photo (opt-in), notifications, language, delete account.
 
-**Owner** (Dashboard · Billing · Customers · Services · More)
-- Dashboard: Today / This month / This year with % change, date-range filter, payment split, bills, average bill, add-on income, daily earnings, top 5 services, barber earnings and commission, new vs repeat, due this week, not seen 60+ days, wallet (added / used / still owed), referrals, profit vs last month, busy-hours heatmap with a happy-hour suggestion, Excel (CSV) and PDF (print) download, closing-time WhatsApp summary.
-- Billing: type a mobile number → regular opens (or save a new one with just a name) → "Same as last time" → Bill. Add-ons, combo suggestion, barber, happy hour / festival offer / referral discount, wallet (full or part), cash / UPI QR / card / split, GST. Plus today's bookings and the walk-in queue ("+ Walk-in", "Call next").
-- Customers: search, filters (due this week, 45+ days, birthday this month, top spenders, wallet balance), customer page with notes, call / WhatsApp, wallet log (who / when / why), counter top-up, refund (owner only, reason required).
-- Services: categories, price, time, Men/Women/Both, on/off, "come back after X days", add-on flag, combos.
-- More: Offers & messages (happy hours, festival offers, birthday gift, win-back, editable templates with preview), Reminders engine, WhatsApp outbox, Staff (photo, services, commission, attendance), Expenses, All bills (owner-only delete with reason), Settings.
+**Owner** (Dashboard · Billing · Customers · Services · More) — earnings today / month / year with % change, payment split, top services, barber commission, new vs repeat, due this week, lost 60+ days, wallet owed, referrals, profit vs last month, busy-hours heatmap, Excel (CSV) / PDF; counter billing in a few taps (mobile number → "same as last time" → bill), combos, offers, referral discount, wallet + UPI / cash / card / split, **real UPI QR** for the amount (add your UPI ID in Settings), GST and series bill numbers; customers with filters, notes, wallet log, counter top-up, refund; services and prices; staff with commission and attendance; offers, birthday gifts, win-back, editable message templates; reminder engine; WhatsApp outbox; expenses; salon QR / link.
 
-**Barber**: only their own bookings, bills and commission for today and this month.
+**Barber** — today's bookings, call next from the queue, own bills and commission.
 
-## Rules built in
+## Rules the app enforces
 
-- Closed wallet: works only at this salon; no cash-out, no transfer. Paid money never expires; bonus can expire (owner setting, default 6 months) with a 7-day warning. Bonus that expires soonest is used first.
-- Every wallet change is logged with who, when and why; balance can never go below zero; only the owner can refund or deduct, with a reason. Deleting a bill returns any wallet money used.
-- Referral reward only after the friend's first paid visit, once per new mobile number, no self-referral, monthly cap per customer (owner setting).
-- Reminders: due date = last visit + the service's days; sent only 10 am – 8 pm (held back otherwise), at most one per 7 days, stop after 3 unanswered or as soon as the customer books; lines rotate so nobody gets the same one twice in a row; each has a Book-now link with the slot already picked.
-- WhatsApp offers only to customers who ticked consent; every customer message ends with a STOP line.
-- Every record carries a `salonId`, so one database can hold many salons without mixing data.
-- GST on/off with GSTIN and series bill numbers (`KCS/26-27/0001`).
-- Indian number format everywhere (₹1,23,456).
+- Closed wallet: only at this salon, no cash-out or transfer. Paid money never expires; bonus can expire (default 6 months) with a 7-day warning. **Only the owner can add, refund or deduct wallet money** (with a reason); customers top up at the counter until online payments are added. The balance can never go below zero — the database itself refuses it.
+- Every wallet change is logged (who, when, why) and the log can't be edited.
+- Referral reward only after the friend's first paid visit, once per number, no self-referral, monthly cap.
+- Reminders: due date = last visit + the service's days; only 10 am – 8 pm, max one per 7 days, stop after 3 unanswered or once booked; lines rotate; a "Book now" link opens booking with the slot picked.
+- WhatsApp offers only to customers who opted in; every message has a STOP line.
+- Salons never see each other's data; barbers see only their own work; customers only their own records (see `firestore.rules`, tested in `tests/rules.test.mjs`).
 
-## Tech
+## Not connected yet (next steps)
 
-React + TypeScript + Vite, shipped on Preact's compat layer in production (~80 KB gzipped total) for cheap phones and slow networks. System fonts, no images to download, offline cache via a small service worker, installable (manifest + icons). Data lives in the phone's `localStorage` for the demo (`src/lib/store.ts`); the business rules are plain functions in `src/lib/actions.ts` so they move to a server unchanged.
+- **Online payments** (Razorpay / Cashfree) for customer self top-up and card payments — follow-up prompt 2. Counter UPI QR already pays straight into the salon's account.
+- **Automatic WhatsApp** (AiSensy / Interakt / Gupshup / WATI) — messages wait in **More → WhatsApp outbox** and open in your WhatsApp with one tap — follow-up prompt 3.
+- **Automatic daily reminders at 10 am** — today the owner taps "Send reminders" (More → Reminders); scheduling needs a server job — follow-up prompt 4.
+- Admin panel and subscription plans — follow-up prompt 7.
+
+## For developers
+
+```bash
+npm install
+npm run dev                       # needs src/firebase-config.ts filled in
+npm run build                     # static files in dist/
+```
+
+Local testing without a Firebase project, using the emulators:
+
+```bash
+npx firebase-tools emulators:start --only auth,firestore --project demo-baarbaar
+VITE_EMULATOR=1 npm run dev       # OTP codes: http://localhost:9099/emulator/v1/projects/demo-baarbaar/verificationCodes
+npm run test:rules                # security-rule tests (emulator must be running)
+```
 
 ```
-src/config.ts            the [brackets]
-src/lib/seed.ts          sample data generator
+src/firebase-config.ts   your Firebase web config
+firestore.rules          who can read / write what
+src/lib/store.ts         login → role → live data; saves changes to Firestore
 src/lib/actions.ts       wallet, billing, referral, booking, queue, reminder rules
-src/lib/selectors.ts     balances, due dates, free slots, queue position
-src/lib/analytics.ts     dashboard numbers, CSV export
+src/lib/defaults.ts      services, prices, combos and messages a new salon starts with
+src/screens/auth/*       language, OTP login, role choice, register salon, join salon
 src/screens/customer/*   customer app
 src/screens/owner/*      owner app
 src/screens/staff/*      barber app
 ```
 
-## Next steps (the follow-up prompts)
-
-1. Real database + mobile OTP login with owner / staff / customer roles — replace `store.ts`; keep `salonId` checks on the server.
-2. Razorpay or Cashfree for UPI and cards, settling to the salon's own account — replace `TestPaySheet` and the billing QR.
-3. WhatsApp Business API (AiSensy / Interakt / Gupshup / WATI) — send what the outbox holds today; handle STOP replies.
-4. Daily 10 am reminder job — `runReminders()` already applies every rule; schedule it.
-5. Walk-in queue live updates — the queue works; it needs a shared database to update across phones.
-6. Salon sign-up and QR poster.
-7. Admin panel and subscription plan.
-8. Final check on a small Android phone.
+React + TypeScript + Vite (shipped on Preact in production), Firebase Auth (phone) + Firestore with offline cache, installable PWA.

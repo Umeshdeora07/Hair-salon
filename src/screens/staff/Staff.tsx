@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { BellRing } from 'lucide-react';
-import { useDB, mutate } from '../../lib/store';
+import { BellRing, LogOut, Repeat } from 'lucide-react';
+import { chooseAnother, mutate, signOutEverywhere, useDB, useSession } from '../../lib/store';
+import { LanguageSwitch } from '../auth/Auth';
 import { useNow } from '../../lib/hooks';
 import { tr } from '../../lib/i18n';
 import { dayKey, fmtDate, fmtDay, fmtTime, rupee, sameDay, startOfDay, startOfMonth } from '../../lib/format';
@@ -91,9 +92,8 @@ export function StaffToday() {
             <div key={b.id} className="list-row">
               <div className="bold" style={{ minWidth: 72, fontSize: 17 }}>{fmtTime(b.start)}</div>
               <div className="grow">
-                <div className="title">{cm.get(b.customerId)?.name}</div>
+                <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '—'}</div>
                 <div className="sub">{b.serviceIds.map((id) => svc.get(id)?.name).join(', ')}</div>
-                {cm.get(b.customerId)?.notes && <div className="tiny warn">📝 {cm.get(b.customerId)?.notes}</div>}
               </div>
             </div>
           ))}
@@ -102,6 +102,10 @@ export function StaffToday() {
 
       <div className="section-title">{tr('Aaj ke mere bills', 'आज के मेरे बिल', 'My bills today')}</div>
       <BillList bills={myBills} db={db} commission={me.commission} now={now} />
+
+      <div className="section-title">{tr('Bhasha', 'भाषा', 'Language')}</div>
+      <LanguageSwitch />
+      <StaffAccount />
     </Page>
   );
 }
@@ -117,7 +121,7 @@ function BillList({ bills, db, commission, now }: { bills: Bill[]; db: DB; commi
         .map((b) => (
           <div key={b.id} className="list-row">
             <div className="grow">
-              <div className="title">{cm.get(b.customerId)?.name}</div>
+              <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '—'}</div>
               <div className="sub ellipsis">
                 {fmtDay(b.at, now)} {fmtTime(b.at)} · {b.items.map((i) => i.name).join(' + ')}
               </div>
@@ -195,5 +199,24 @@ export function StaffEarnings() {
       )}
       {p === 'today' && <BillList bills={bills} db={db} commission={me.commission} now={now} />}
     </Page>
+  );
+}
+
+function StaffAccount() {
+  const session = useSession();
+  return (
+    <>
+      <div className="small muted">
+        +91 {session.phone?.slice(3)} · {tr('Barber', 'बार्बर', 'Barber')}
+      </div>
+      {session.links.length > 1 && (
+        <button className="btn block" onClick={() => chooseAnother()}>
+          <Repeat size={18} /> {tr('Doosra account / salon', 'दूसरा अकाउंट / सैलून', 'Switch account / salon')}
+        </button>
+      )}
+      <button className="btn block" onClick={() => void signOutEverywhere()}>
+        <LogOut size={18} /> {tr('Logout', 'लॉग आउट', 'Log out')}
+      </button>
+    </>
   );
 }

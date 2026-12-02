@@ -1,0 +1,179 @@
+rules_version = '2';
+
+// Who can see and change what. Every salon's data lives under salons/{salonId},
+// and nobody can read or write another salon's documents.
+//   • Owner  = the phone number saved as ownerPhone on the salon.
+//   • Barber = a phone number the owner added under Staff (salons/{id}/staff/{phone}).
+//   • Customer = their own documents only (customers/{their phone}, their bills, …).
+// Copy this whole file into Firebase console → Firestore → Rules → Publish.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null && request.auth.token.phone_number != null; }
+    function me() { return request.auth.token.phone_number; }
+    function salonDoc(sid) { return /databases/$(database)/documents/salons/$(sid); }
+    function isOwner(sid) { return signedIn() && get(salonDoc(sid)).data.ownerPhone == me(); }
+    // For writes: the salon as it will be after this write/batch (lets an owner create a salon and its data together).
+    function isOwnerAfter(sid) { return signedIn() && getAfter(salonDoc(sid)).data.ownerPhone == me(); }
+    function staffDoc(sid) { return /databases/$(database)/documents/salons/$(sid)/staff/$(me()); }
+    function isStaff(sid) { return signedIn() && exists(staffDoc(sid)) && get(staffDoc(sid)).data.active == true; }
+    function myBarber(sid) { return get(staffDoc(sid)).data.barberId; }
+    function changedKeys() { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function bumped() { return request.resource.data._v == resource.data._v + 1; }
+
+    // Salon code → salon id (public, so a customer can open the salon's link).
+    match /slugs/{slug} {
+      allow read: if true;
+      allow create: if isOwnerAfter(request.resource.data.salonId);
+      allow update, delete: if false;
+    }
+
+    // Which salons a phone number belongs to, and in which role.
+    match /people/{phone}/links/{linkId} {
+      allow read: if signedIn() && phone == me();
+      allow create, update: if linkId == request.resource.data.salonId + '_' + request.resource.data.role
+        && (
+          (isOwnerAfter(request.resource.data.salonId) && request.resource.data.role in ['owner', 'staff', 'customer'])
+          || (signedIn() && phone == me() && request.resource.data.role == 'customer'
+              && existsAfter(/databases/$(database)/documents/salons/$(request.resource.data.salonId)/customers/$(me())))
+        );
+      allow delete: if isOwner(resource.data.salonId) || (signedIn() && phone == me() && resource.data.role == 'customer');
+    }
+
+    match /salons/{sid} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.ownerPhone == me() && request.resource.data._v == 1;
+      allow update: if isOwner(sid) && request.resource.data.ownerPhone == resource.data.ownerPhone && bumped();
+      allow delete: if false;
+
+      // Public menu: services, combos, offers, barbers (names and photos only).
+      match /services/{id} { allow read: if true; allow write: if isOwnerAfter(sid); }
+      match /combos/{id} { allow read: if true; allow write: if isOwnerAfter(sid); }
+      match /offers/{id} { allow read: if true; allow write: if isOwnerAfter(sid); }
+      match /barbers/{id} { allow read: if true; allow write: if isOwnerAfter(sid); }
+      match /templates/{id} { allow read: if signedIn(); allow write: if isOwnerAfter(sid); }
+
+      // Barber phone numbers and commission: owner, and each barber their own.
+      match /staff/{phone} {
+        allow read: if isOwner(sid) || (signedIn() && phone == me());
+        allow write: if isOwnerAfter(sid);
+      }
+
+      match /expenses/{id} { allow read, write: if isOwner(sid); }
+
+      match /refCodes/{code} {
+        allow read: if signedIn();
+        allow create: if isOwnerAfter(sid) || (signedIn() && request.resource.data.customerId == me());
+        allow update, delete: if isOwner(sid);
+      }
+
+      match /customers/{cid} {
+        allow read: if isOwner(sid) || (signedIn() && cid == me());
+        // Owner adds customers at the counter; a customer can sign themselves up with an empty wallet.
+        allow create: if (isOwnerAfter(sid) && request.resource.data.wallet.paid >= 0)
+          || (signedIn() && cid == me() && request.resource.data.id == me()
+              && request.resource.data.wallet.paid == 0 && request.resource.data.wallet.lots.size() == 0
+              && request.resource.data._v == 1
+              && (!('referredBy' in request.resource.data)
+                  || (request.resource.data.referredBy != me()
+                      && exists(/databases/$(database)/documents/salons/$(sid)/customers/$(request.resource.data.referredBy)))));
+        // Wallet money only changes through the owner; it can never go below zero.
+        allow update: if request.resource.data.wallet.paid >= 0 && bumped()
+          && (isOwner(sid)
+              || (signedIn() && cid == me()
+                  && changedKeys().hasOnly(['name', 'gender', 'birthday', 'consentWhatsApp', 'reminderChannel', 'remindersPaused', 'photoConsent', 'reminder', 'deleted', '_v'])));
+        allow delete: if false;
+      }
+
+      // Wallet history: append-only, written by the owner.
+      match /walletTxns/{id} {
+        allow read: if isOwner(sid) || (signedIn() && resource.data.customerId == me());
+        allow create: if isOwnerAfter(sid);
+        allow update, delete: if false;
+      }
+
+      // Bills: only the owner creates or deletes (marks deleted). Total earnings are owner-only.
+      match /bills/{id} {
+        allow read: if isOwner(sid)
+          || (signedIn() && resource.data.customerId == me())
+          || (isStaff(sid) && resource.data.barberId == myBarber(sid));
+        allow create, update: if isOwnerAfter(sid);
+        allow delete: if false;
+      }
+
+      match /bookings/{id} {
+        allow read: if isOwner(sid)
+          || (signedIn() && resource.data.customerId == me())
+          || (isStaff(sid) && resource.data.barberId == myBarber(sid));
+        allow create: if isOwnerAfter(sid)
+          || (signedIn() && request.resource.data.customerId == me() && request.resource.data.status == 'booked');
+        allow update: if isOwnerAfter(sid)
+          || (signedIn() && resource.data.customerId == me() && request.resource.data.status == 'cancelled' && changedKeys().hasOnly(['status']));
+        allow delete: if false;
+      }
+
+      // Taken slots without names, so customers can see free times.
+      match /busy/{id} {
+        allow read: if signedIn();
+        allow create, update: if isOwnerAfter(sid)
+          || (signedIn() && getAfter(/databases/$(database)/documents/salons/$(sid)/bookings/$(id)).data.customerId == me());
+        allow delete: if isOwner(sid)
+          || (signedIn() && get(/databases/$(database)/documents/salons/$(sid)/bookings/$(id)).data.customerId == me());
+      }
+
+      match /queue/{id} {
+        allow read: if isOwner(sid) || isStaff(sid) || (signedIn() && resource.data.customerId == me());
+        allow create: if isOwnerAfter(sid)
+          || (signedIn() && request.resource.data.customerId == me() && request.resource.data.status == 'waiting');
+        allow update: if isOwnerAfter(sid) || isStaff(sid)
+          || (signedIn() && resource.data.customerId == me() && request.resource.data.status == 'left' && changedKeys().hasOnly(['status']));
+        allow delete: if false;
+      }
+
+      // Queue positions without names, so customers can see "3 people ahead".
+      match /queueSlots/{id} {
+        allow read: if signedIn();
+        allow write: if isOwnerAfter(sid) || isStaff(sid)
+          || (signedIn() && getAfter(/databases/$(database)/documents/salons/$(sid)/queue/$(id)).data.customerId == me());
+      }
+
+      match /messages/{id} {
+        allow read: if isOwner(sid) || (signedIn() && resource.data.customerId == me());
+        allow create: if isOwnerAfter(sid)
+          || (isStaff(sid) && request.resource.data.kind == 'queue')
+          || (signedIn() && request.resource.data.customerId == me() && request.resource.data.kind in ['booking', 'welcome']);
+        allow update: if isOwner(sid);
+        allow delete: if false;
+      }
+
+      match /referrals/{id} {
+        allow read: if isOwner(sid)
+          || (signedIn() && (resource.data.referrerId == me() || resource.data.friendCustomerId == me()));
+        // No self-referral; one referral per (referrer, friend) pair; rewards are given by the owner's billing.
+        allow create: if isOwnerAfter(sid)
+          || (signedIn() && request.resource.data.status == 'invited'
+              && id == request.resource.data.referrerId + '_' + request.resource.data.friendCustomerId
+              && request.resource.data.referrerId != request.resource.data.friendCustomerId
+              && (request.resource.data.referrerId == me() || request.resource.data.friendCustomerId == me()));
+        allow update: if isOwnerAfter(sid)
+          || (signedIn() && resource.data.friendCustomerId == me() && resource.data.status == 'invited'
+              && changedKeys().hasOnly(['friendName', 'createdAt']));
+        allow delete: if false;
+      }
+
+      match /ratings/{id} {
+        allow read: if isOwner(sid) || (signedIn() && resource.data.customerId == me());
+        allow create: if signedIn() && request.resource.data.customerId == me();
+        allow update: if signedIn() && resource.data.customerId == me() && request.resource.data.customerId == me();
+        allow delete: if false;
+      }
+
+      // A customer's last-haircut photo (only if they turned it on).
+      match /photos/{cid} {
+        allow read: if isOwner(sid) || isStaff(sid) || (signedIn() && cid == me());
+        allow write: if signedIn() && cid == me();
+      }
+    }
+  }
+}

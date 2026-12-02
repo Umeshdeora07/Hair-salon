@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronLeft, Star, X } from 'lucide-react';
 import { back } from '../lib/router';
 import { initials } from '../lib/format';
+import { tr } from '../lib/i18n';
 import type { Salon } from '../lib/types';
 
 export function Page({
@@ -148,7 +149,7 @@ export function Stars({ value, onChange, size = 34 }: { value: number; onChange?
 }
 
 export function Delta({ pct, dark }: { pct: number | null; dark?: boolean }) {
-  if (pct === null) return <span className="delta" style={{ opacity: 0.8 }}>— naya</span>;
+  if (pct === null) return <span className="delta" style={{ opacity: 0.8 }}>— {tr('naya', 'नया', 'new')}</span>;
   const up = pct >= 0;
   return (
     <span className="delta" style={dark ? undefined : { color: up ? 'var(--good)' : 'var(--bad)' }}>

@@ -1,15 +1,16 @@
-import { useState } from 'react';
-import { Bell, Camera, ChevronRight, LogOut, Pencil, Trash2 } from 'lucide-react';
-import { useDB, mutate } from '../../lib/store';
+import { useEffect, useState } from 'react';
+import { Bell, Camera, ChevronRight, LogOut, Pencil, Repeat, Trash2 } from 'lucide-react';
+import { chooseAnother, getPhoto, leaveSalonAsCustomer, mutate, setPhoto, signOutEverywhere, useDB, useSession } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { go } from '../../lib/router';
-import { LANG_LABEL, tr } from '../../lib/i18n';
+import { tr } from '../../lib/i18n';
 import { fmtDate, fmtPhone, fmtTime, monthName, rupee } from '../../lib/format';
 import { barberMap, customerBills, getCustomer, salonOf, walletBalance } from '../../lib/selectors';
 import { Avatar, Field, Page, Seg, Sheet, ToggleRow, toast } from '../../components/ui';
 import { BillReceipt } from '../../components/shared';
 import { resizeImage } from '../../lib/util';
-import type { Bill, Lang } from '../../lib/types';
+import type { Bill } from '../../lib/types';
+import { LanguageSwitch } from '../auth/Auth';
 
 export default function CustomerProfile() {
   const db = useDB();
@@ -24,6 +25,11 @@ export default function CustomerProfile() {
   const [name, setName] = useState(me.name);
   const [bday, setBday] = useState(me.birthday ?? '');
   const bal = walletBalance(me).total;
+  const session = useSession();
+  const [photo, setPhotoState] = useState<string | undefined>();
+  useEffect(() => {
+    if (me.photoConsent) getPhoto(me.id).then(setPhotoState).catch(() => {});
+  }, [me.id, me.photoConsent]);
 
   const update = (fn: (c: NonNullable<ReturnType<typeof getCustomer>>) => void) =>
     mutate((d) => {
@@ -65,18 +71,21 @@ export default function CustomerProfile() {
           title={tr('Meri haircut photo save karo', 'मेरी हेयरकट फ़ोटो सेव करें', 'Save my haircut photo')}
           sub={tr('Agli baar barber ko dikha sakte ho', 'अगली बार बार्बर को दिखा सकते हैं', 'Show it to your barber next time')}
           on={me.photoConsent}
-          onChange={(v) =>
+          onChange={(v) => {
             update((c) => {
               c.photoConsent = v;
-              if (!v) c.lastPhoto = undefined;
-            })
-          }
+            });
+            if (!v) {
+              setPhotoState(undefined);
+              void setPhoto(me.id, null);
+            }
+          }}
         />
         {me.photoConsent && (
           <>
-            {me.lastPhoto && <img src={me.lastPhoto} alt="" style={{ borderRadius: 12, maxHeight: 260, objectFit: 'cover' }} />}
+            {photo && <img src={photo} alt="" style={{ borderRadius: 12, maxHeight: 260, objectFit: 'cover' }} />}
             <label className="btn soft block">
-              <Camera size={18} /> {me.lastPhoto ? tr('Photo badlo', 'फ़ोटो बदलें', 'Change photo') : tr('Photo lo / chuno', 'फ़ोटो लें / चुनें', 'Take / choose photo')}
+              <Camera size={18} /> {photo ? tr('Photo badlo', 'फ़ोटो बदलें', 'Change photo') : tr('Photo lo / chuno', 'फ़ोटो लें / चुनें', 'Take / choose photo')}
               <input
                 type="file"
                 accept="image/*"
@@ -85,9 +94,11 @@ export default function CustomerProfile() {
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
                   if (!f) return;
-                  const url = await resizeImage(f, 480);
-                  update((c) => (c.lastPhoto = url));
-                  toast(tr('Photo save ho gayi', 'फ़ोटो सेव हो गई', 'Photo saved'));
+                  const url = await resizeImage(f, 400);
+                  setPhotoState(url);
+                  setPhoto(me.id, url)
+                    .then(() => toast(tr('Photo save ho gayi', 'फ़ोटो सेव हो गई', 'Photo saved')))
+                    .catch(() => toast(tr('Photo save nahi hui', 'फ़ोटो सेव नहीं हुई', 'Photo not saved'), true));
                 }}
               />
             </label>
@@ -140,20 +151,15 @@ export default function CustomerProfile() {
         />
         <div className="divider" />
         <div className="bold">{tr('Bhasha', 'भाषा', 'Language')}</div>
-        <Seg<Lang>
-          value={db.ui.lang}
-          onChange={(v) => mutate((d) => (d.ui.lang = v))}
-          options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])}
-        />
+        <LanguageSwitch />
       </div>
 
-      <button
-        className="btn block"
-        onClick={() => {
-          mutate((d) => (d.ui.customerId = undefined));
-          go('/c/login');
-        }}
-      >
+      {session.links.length > 1 && (
+        <button className="btn block" onClick={() => chooseAnother()}>
+          <Repeat size={18} /> {tr('Doosra account / salon', 'दूसरा अकाउंट / सैलून', 'Switch account / salon')}
+        </button>
+      )}
+      <button className="btn block" onClick={() => void signOutEverywhere()}>
         <LogOut size={18} /> {tr('Logout', 'लॉग आउट', 'Log out')}
       </button>
       <button className="btn danger block" onClick={() => setDel(true)}>
@@ -200,21 +206,10 @@ export default function CustomerProfile() {
         <button
           className="btn danger lg block"
           onClick={() => {
-            mutate((d) => {
-              const c = d.customers.find((x) => x.id === me.id);
-              if (c) {
-                c.deleted = true;
-                c.name = 'Deleted user';
-                c.phone = `000${c.id.slice(-7)}`.slice(-10);
-                c.lastPhoto = undefined;
-                c.notes = '';
-                c.consentWhatsApp = false;
-              }
-              d.ui.customerId = undefined;
-            });
             setDel(false);
-            go('/c/login');
-            toast(tr('Account delete ho gaya', 'अकाउंट डिलीट हो गया', 'Account deleted'));
+            leaveSalonAsCustomer()
+              .then(() => toast(tr('Account delete ho gaya', 'अकाउंट डिलीट हो गया', 'Account deleted')))
+              .catch(() => toast(tr('Delete nahi hua, dobara try karein', 'डिलीट नहीं हुआ, दोबारा करें', 'Could not delete, try again'), true));
           }}
         >
           {tr('Haan, delete karo', 'हाँ, डिलीट करें', 'Yes, delete')}

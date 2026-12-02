@@ -145,7 +145,7 @@ img {
 /* ───────── page ───────── */
 .page-head {
   position: sticky;
-  top: 50px;
+  top: 0;
   z-index: 30;
   background: rgba(255, 255, 255, 0.96);
   backdrop-filter: saturate(1.4) blur(8px);

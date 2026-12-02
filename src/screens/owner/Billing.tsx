@@ -25,9 +25,10 @@ import {
   walletBalance,
 } from '../../lib/selectors';
 import { callNext, cancelBooking, createBill, createCustomer, joinQueue, leaveQueue, priceBill, type BillDraft } from '../../lib/actions';
-import { CATEGORIES } from '../../lib/seed';
+import { CATEGORIES } from '../../lib/defaults';
 import { Avatar, Badge, Field, Page, Seg, Sheet, Toggle, attempt, toast } from '../../components/ui';
 import { cleanPhone, sum } from '../../lib/util';
+import { QR, upiLink } from '../../components/QR';
 import type { BillItem, DB, ID } from '../../lib/types';
 
 type Tab = 'new' | 'bookings' | 'queue';
@@ -467,12 +468,23 @@ function NewBill({ db, now, route }: { db: DB; now: Date; route: Route }) {
       )}
 
       <Sheet open={showQR} title={tr('UPI se pay karein', 'UPI से भुगतान करें', 'Pay by UPI')} onClose={() => setShowQR(false)}>
-        <div className="col center" style={{ alignItems: 'center' }}>
-          <FakeQR seed={`${s.slug}${p.rest}`} />
-          <div className="big num">{rupee(p.rest)}</div>
-          <div className="small muted">{s.name}</div>
-          <div className="tiny faint">{tr('Demo QR — asli payment follow-up 2 mein Razorpay/Cashfree se', 'डेमो QR — असली भुगतान फ़ॉलो-अप 2 में Razorpay/Cashfree से', 'Demo QR — real payments come with Razorpay/Cashfree in follow-up 2')}</div>
-        </div>
+        {s.upiId ? (
+          <div className="col center" style={{ alignItems: 'center' }}>
+            <QR text={upiLink(s.upiId, s.name, p.rest, c ? `Bill ${c.name}` : 'Bill')} size={220} label="UPI QR" />
+            <div className="big num">{rupee(p.rest)}</div>
+            <div className="small muted">
+              {s.name} · {s.upiId}
+            </div>
+            <div className="tiny faint">{tr('Customer kisi bhi UPI app se scan kare. Paisa seedha aapke account mein aayega — phone par check karke "Payment mil gaya" dabaiye.', 'ग्राहक किसी भी UPI ऐप से स्कैन करे। पैसा सीधे आपके खाते में आएगा — फ़ोन पर जाँचकर "भुगतान मिल गया" दबाएँ।', 'Customer scans with any UPI app. Money goes straight to your account — check your phone, then tap "Payment received".')}</div>
+          </div>
+        ) : (
+          <div className="card warnbox">
+            {tr('Pehle Settings mein apni UPI ID daaliye (jaise salon@okaxis). Tab yahan asli QR aayega.', 'पहले Settings में अपनी UPI ID डालें (जैसे salon@okaxis)। तब यहाँ असली QR आएगा।', 'Add your UPI ID in Settings first (e.g. salon@okaxis). Then a real QR shows here.')}
+            <button className="btn sm" style={{ alignSelf: 'flex-start' }} onClick={() => go('/o/settings')}>
+              {tr('Settings kholo', 'सेटिंग्स खोलें', 'Open Settings')}
+            </button>
+          </div>
+        )}
         <button className="btn primary lg block" onClick={() => setShowQR(false)}>
           {tr('Payment mil gaya', 'भुगतान मिल गया', 'Payment received')}
         </button>
@@ -487,40 +499,6 @@ function ToggleLine({ label, on, onChange }: { label: string; on: boolean; onCha
       <span className="bold">{label}</span>
       <Toggle on={on} onChange={onChange} label={label} />
     </div>
-  );
-}
-
-/** Decorative QR-like grid for the demo (not scannable). */
-function FakeQR({ seed }: { seed: string }) {
-  let h = 0;
-  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-  const n = 21;
-  const cells: boolean[] = [];
-  for (let i = 0; i < n * n; i++) {
-    h ^= h << 13;
-    h ^= h >>> 17;
-    h ^= h << 5;
-    cells.push((h >>> 0) % 2 === 0);
-  }
-  const finder = (x: number, y: number) => {
-    for (const [fx, fy] of [[0, 0], [n - 7, 0], [0, n - 7]]) {
-      if (x >= fx && x < fx + 7 && y >= fy && y < fy + 7) {
-        const dx = x - fx;
-        const dy = y - fy;
-        return dx === 0 || dy === 0 || dx === 6 || dy === 6 || (dx >= 2 && dx <= 4 && dy >= 2 && dy <= 4) ? 1 : 0;
-      }
-    }
-    return -1;
-  };
-  return (
-    <svg className="qr" viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" aria-label="UPI QR (demo)">
-      {cells.map((on, i) => {
-        const x = i % n;
-        const y = Math.floor(i / n);
-        const f = finder(x, y);
-        return (f === 1 || (f === -1 && on)) && <rect key={i} x={x} y={y} width={1} height={1} fill="#15151c" />;
-      })}
-    </svg>
   );
 }
 

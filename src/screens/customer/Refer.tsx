@@ -19,7 +19,7 @@ export default function CustomerRefer() {
   const [phone, setPhone] = useState('');
   const refs = db.referrals.filter((r) => r.salonId === db.salonId && r.referrerId === me.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const earned = refs.filter((r) => r.status === 'rewarded').length * s.referral.reward;
-  const link = appLink(db, `/c/login?ref=${me.referralCode}`);
+  const link = appLink(db, `/c/home?ref=${me.referralCode}`);
   const message = tr(
     `${s.name} try karo! 💈 Mere code ${me.referralCode} se pehli visit par ₹${s.referral.friendDiscount} off milega.\n${link}`,
     `${s.name} आज़माइए! 💈 मेरे कोड ${me.referralCode} से पहली विज़िट पर ₹${s.referral.friendDiscount} की छूट।\n${link}`,

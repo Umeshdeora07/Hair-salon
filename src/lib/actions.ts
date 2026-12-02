@@ -257,6 +257,7 @@ export function createCustomer(
     birthday?: string;
     consent: boolean;
     refCode?: string;
+    referrerId?: ID;
     at: Date;
     silent?: boolean;
     createdAt?: Date;
@@ -267,14 +268,14 @@ export function createCustomer(
   const existing = findCustomerByPhone(d, phone);
   if (existing) return existing;
   const name = input.name.trim() || 'Customer';
-  let referredBy: ID | undefined;
+  let referredBy: ID | undefined = input.referrerId && input.referrerId !== '+91' + phone ? input.referrerId : undefined;
   if (input.refCode) {
     const ref = findByReferralCode(d, input.refCode);
     // No self-referral; one reward per new mobile number (this number is new here).
     if (ref && ref.phone !== phone) referredBy = ref.id;
   }
   const c: Customer = {
-    id: uid('cus'),
+    id: '+91' + phone,
     salonId: d.salonId,
     name,
     phone,
@@ -295,14 +296,13 @@ export function createCustomer(
   d.customers.push(c);
 
   if (referredBy) {
-    const inv = d.referrals.find((r) => r.salonId === d.salonId && r.friendPhone === phone && r.status === 'invited');
+    const inv = d.referrals.find((r) => r.salonId === d.salonId && r.friendPhone === phone && r.referrerId === referredBy);
     if (inv) {
       inv.friendCustomerId = c.id;
       inv.friendName = name;
-      inv.referrerId = referredBy;
     } else {
       d.referrals.push({
-        id: uid('ref'),
+        id: `${referredBy}_${c.id}`,
         salonId: d.salonId,
         referrerId: referredBy,
         friendName: name,
@@ -336,13 +336,14 @@ export function inviteFriend(d: DB, referrerId: ID, friendName: string, friendPh
   if (phone.length !== 10) throw new RuleError('10 digit mobile number daaliye');
   if (phone === referrer.phone) throw new RuleError('Apne aap ko refer nahi kar sakte');
   if (findCustomerByPhone(d, phone)) throw new RuleError('Yeh number pehle se salon ka customer hai');
-  if (d.referrals.some((r) => r.salonId === d.salonId && r.friendPhone === phone)) throw new RuleError('Is number ko pehle hi invite kiya ja chuka hai');
+  if (d.referrals.some((r) => r.salonId === d.salonId && r.friendPhone === phone && r.referrerId === referrerId)) throw new RuleError('Is number ko pehle hi invite kiya ja chuka hai');
   const r: Referral = {
-    id: uid('ref'),
+    id: `${referrerId}_+91${phone}`,
     salonId: d.salonId,
     referrerId,
     friendName: friendName.trim() || 'Friend',
     friendPhone: phone,
+    friendCustomerId: '+91' + phone,
     createdAt: at.toISOString(),
     status: 'invited',
   };
@@ -366,10 +367,12 @@ function rewardReferral(d: DB, friend: Customer, at: Date, silent?: boolean) {
   const referrer = getCustomer(d, friend.referredBy);
   if (!referrer || referrer.id === friend.id || referrer.phone === friend.phone) return;
   if (d.referrals.some((r) => r.salonId === d.salonId && r.friendPhone === friend.phone && r.status === 'rewarded')) return;
-  let ref = d.referrals.find((r) => r.salonId === d.salonId && (r.friendCustomerId === friend.id || r.friendPhone === friend.phone));
+  let ref =
+    d.referrals.find((r) => r.salonId === d.salonId && r.referrerId === referrer.id && (r.friendCustomerId === friend.id || r.friendPhone === friend.phone)) ??
+    d.referrals.find((r) => r.salonId === d.salonId && (r.friendCustomerId === friend.id || r.friendPhone === friend.phone));
   if (!ref) {
     ref = {
-      id: uid('ref'),
+      id: `${referrer.id}_${friend.id}`,
       salonId: d.salonId,
       referrerId: referrer.id,
       friendName: friend.name,
@@ -528,6 +531,7 @@ export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: s
     salonId: s.id,
     no: `${s.billPrefix}/${fyLabel(o.at)}/${pad(s.billSeq, 4)}`,
     customerId: c.id,
+    customerName: c.name,
     barberId: draft.barberId,
     at: o.at.toISOString(),
     items: draft.items,
@@ -641,6 +645,7 @@ export function createBooking(
     minutes,
     status: 'booked',
     source: input.source,
+    customerName: c.name,
     createdAt: input.at.toISOString(),
   };
   d.bookings.push(bk);
@@ -949,3 +954,4 @@ export function housekeeping(d: DB, now: Date): boolean {
   const c = settlePendingReferrals(d, now);
   return a + b + c > 0;
 }
+

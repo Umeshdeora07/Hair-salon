@@ -1,79 +1,12 @@
-import { useState } from 'react';
-import { CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
-import { useDB, mutate } from '../../lib/store';
+import { Lock } from 'lucide-react';
+import { useDB } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { tr } from '../../lib/i18n';
 import { fmtDay, rupee } from '../../lib/format';
 import { bonusExpiringSoon, getCustomer, salonOf, walletBalance, walletSaved } from '../../lib/selectors';
-import { topUp } from '../../lib/actions';
-import { Badge, Page, Sheet, attempt } from '../../components/ui';
+import { Badge, Page } from '../../components/ui';
 import { WalletHistory } from '../../components/shared';
 import type { WalletPack } from '../../lib/types';
-
-/** Placeholder until Razorpay / Cashfree is connected (follow-up prompt 2). */
-export function TestPaySheet({
-  open,
-  amount,
-  title,
-  onClose,
-  onPaid,
-}: {
-  open: boolean;
-  amount: number;
-  title: string;
-  onClose: () => void;
-  onPaid: () => void;
-}) {
-  const [state, setState] = useState<'idle' | 'paying' | 'done'>('idle');
-  const close = () => {
-    setState('idle');
-    onClose();
-  };
-  return (
-    <Sheet open={open} title={title} onClose={close}>
-      {state === 'done' ? (
-        <div className="col center" style={{ alignItems: 'center', padding: '12px 0' }}>
-          <CheckCircle2 size={64} color="var(--good)" />
-          <div className="big">{tr('Payment ho gaya!', 'पेमेंट हो गया!', 'Payment done!')}</div>
-          <button className="btn primary block lg" onClick={close}>
-            {tr('Theek hai', 'ठीक है', 'OK')}
-          </button>
-        </div>
-      ) : (
-        <>
-          <div className="card flat center" style={{ alignItems: 'center' }}>
-            <div className="small muted">{tr('Dena hai', 'देना है', 'To pay')}</div>
-            <div className="huge num">{rupee(amount)}</div>
-          </div>
-          <div className="grid3">
-            {['GPay', 'PhonePe', 'Paytm'].map((a) => (
-              <div key={a} className="card flat center small bold" style={{ padding: 10 }}>
-                {a}
-              </div>
-            ))}
-          </div>
-          <div className="small muted row" style={{ gap: 6 }}>
-            <ShieldCheck size={16} /> {tr('Paisa seedha salon ke account mein jata hai', 'पैसा सीधे सैलून के खाते में जाता है', 'Money goes straight to the salon’s account')}
-          </div>
-          <button
-            className="btn primary lg block"
-            disabled={state === 'paying'}
-            onClick={() => {
-              setState('paying');
-              setTimeout(() => {
-                onPaid();
-                setState('done');
-              }, 900);
-            }}
-          >
-            {state === 'paying' ? <span className="pulse">{tr('Ho raha hai…', 'हो रहा है…', 'Processing…')}</span> : tr(`Test Pay ${rupee(amount)} (UPI)`, `टेस्ट पे ${rupee(amount)} (UPI)`, `Test Pay ${rupee(amount)} (UPI)`)}
-          </button>
-          <div className="tiny faint center">{tr('Demo: asli paisa nahi katega', 'डेमो: असली पैसा नहीं कटेगा', 'Demo: no real money is charged')}</div>
-        </>
-      )}
-    </Sheet>
-  );
-}
 
 export default function CustomerWallet() {
   const db = useDB();
@@ -83,7 +16,6 @@ export default function CustomerWallet() {
   const bal = walletBalance(me);
   const saved = walletSaved(db, me.id);
   const expiring = bonusExpiringSoon(me, now);
-  const [pack, setPack] = useState<WalletPack | null>(null);
   const best = s.walletPacks.reduce<WalletPack | null>((b, p) => (!b || (p.get - p.pay) / p.pay > (b.get - b.pay) / b.pay ? p : b), null);
 
   return (
@@ -125,7 +57,7 @@ export default function CustomerWallet() {
       <div className="section-title">{tr('Top-up karo, bonus pao', 'टॉप-अप करें, बोनस पाएँ', 'Top up, get bonus')}</div>
       <div className="col">
         {s.walletPacks.map((p) => (
-          <button key={p.id} className="card tap" style={{ textAlign: 'left', borderColor: p === best ? 'var(--brand)' : undefined, borderWidth: p === best ? 2 : 1 }} onClick={() => setPack(p)}>
+          <div key={p.id} className="card" style={{ borderColor: p === best ? 'var(--brand)' : undefined, borderWidth: p === best ? 2 : 1 }}>
             <div className="row between">
               <div>
                 <div className="small muted">{tr('Do', 'दें', 'Pay')} {rupee(p.pay)}</div>
@@ -138,8 +70,15 @@ export default function CustomerWallet() {
                 {p === best && <Badge tone="brand">{tr('Best value', 'सबसे फ़ायदेमंद', 'Best value')}</Badge>}
               </div>
             </div>
-          </button>
+          </div>
         ))}
+      </div>
+      <div className="card soft small">
+        💳 {tr(
+          'Top-up kaise karein: salon counter par cash ya UPI se pay kijiye — owner usi waqt aapke wallet mein daal dega aur WhatsApp par confirmation aayega.',
+          'टॉप-अप कैसे करें: सैलून काउंटर पर कैश या UPI से भुगतान करें — मालिक उसी समय आपके वॉलेट में डाल देगा और व्हाट्सऐप पर पुष्टि आएगी।',
+          'How to top up: pay at the salon counter by cash or UPI — the owner adds it to your wallet right away and you get a WhatsApp confirmation.',
+        )}
       </div>
       <div className="small muted row top" style={{ gap: 8 }}>
         <Lock size={16} style={{ flex: 'none', marginTop: 2 }} />
@@ -155,16 +94,6 @@ export default function CustomerWallet() {
       <div className="section-title">{tr('History', 'हिस्ट्री', 'History')}</div>
       <WalletHistory db={db} customerId={me.id} />
 
-      <TestPaySheet
-        open={!!pack}
-        amount={pack?.pay ?? 0}
-        title={pack ? tr(`${rupee(pack.pay)} do, ${rupee(pack.get)} pao`, `${rupee(pack.pay)} दें, ${rupee(pack.get)} पाएँ`, `Pay ${rupee(pack.pay)}, get ${rupee(pack.get)}`) : ''}
-        onClose={() => setPack(null)}
-        onPaid={() => {
-          if (!pack) return;
-          attempt(() => mutate((d) => topUp(d, me.id, pack.pay, pack.get, { byRole: 'customer', byName: me.name, payMode: 'upi', at: new Date() })), tr('Wallet mein add ho gaya ✅ WhatsApp par confirmation gaya', 'वॉलेट में जुड़ गया ✅ व्हाट्सऐप पर कन्फ़र्मेशन गया', 'Added to wallet ✅ WhatsApp confirmation sent'));
-        }}
-      />
     </Page>
   );
 }
