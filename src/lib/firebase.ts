@@ -54,18 +54,35 @@ export function fb() {
 
 let verifier: RecaptchaVerifier | null = null;
 
+// Google's "not a robot" check needs a fresh box for every try; reusing the
+// old one after a failed attempt gives "reCAPTCHA has already been rendered".
+function freshRecaptchaBox(): HTMLElement {
+  document.getElementById('recaptcha-box')?.remove();
+  const el = document.createElement('div');
+  el.id = 'recaptcha-box';
+  document.body.appendChild(el);
+  return el;
+}
+
+function resetVerifier() {
+  try {
+    verifier?.clear();
+  } catch {
+    /* already gone */
+  }
+  verifier = null;
+}
+
 /** Sends an SMS OTP to an Indian mobile number (10 digits). */
 export async function sendOtp(phone10: string, lang: string): Promise<ConfirmationResult> {
   const { auth } = fb();
   auth.languageCode = lang === 'en' ? 'en' : 'hi';
-  if (!verifier) {
-    verifier = new RecaptchaVerifier(auth, 'recaptcha-box', { size: 'invisible' });
-  }
+  resetVerifier();
+  verifier = new RecaptchaVerifier(auth, freshRecaptchaBox(), { size: 'invisible' });
   try {
     return await signInWithPhoneNumber(auth, '+91' + phone10, verifier);
   } catch (e) {
-    verifier?.clear();
-    verifier = null;
+    resetVerifier();
     throw new Error(authMessage(e));
   }
 }
@@ -84,11 +101,20 @@ export function logout() {
 
 export function authMessage(e: unknown): string {
   const code = (e as { code?: string })?.code ?? '';
+  const msg = friendly(code) ?? ((e as Error)?.message || String(e));
+  // The code helps the owner (or support) see exactly what Firebase said.
+  return code ? `${msg} (${code})` : msg;
+}
+
+function friendly(code: string): string | undefined {
   if (code.includes('invalid-verification-code')) return tr('OTP galat hai', 'OTP ग़लत है', 'Wrong OTP');
   if (code.includes('code-expired')) return tr('OTP purana ho gaya, dobara bhejiye', 'OTP पुराना हो गया, दोबारा भेजें', 'OTP expired, send again');
   if (code.includes('invalid-phone-number')) return tr('Mobile number sahi nahi hai', 'मोबाइल नंबर सही नहीं है', 'Invalid mobile number');
+  if (code.includes('billing-not-enabled')) return tr('SMS login ke liye Firebase mein billing (Blaze plan) on karni hogi', 'SMS लॉगिन के लिए Firebase में बिलिंग (Blaze प्लान) चालू करनी होगी', 'SMS login needs billing (Blaze plan) turned on in Firebase');
+  if (code.includes('operation-not-allowed')) return tr('Firebase mein Phone login on nahi hai (Authentication → Sign-in method → Phone)', 'Firebase में फ़ोन लॉगिन चालू नहीं है (Authentication → Sign-in method → Phone)', 'Phone login is not turned on in Firebase (Authentication → Sign-in method → Phone)');
   if (code.includes('too-many-requests') || code.includes('quota-exceeded')) return tr('Bahut baar try hua, thodi der baad try karein', 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें', 'Too many tries, please wait and retry');
   if (code.includes('network')) return tr('Internet check karein', 'इंटरनेट जाँचें', 'Check your internet');
-  if (code.includes('captcha') || code.includes('app-not-authorized') || code.includes('unauthorized-domain')) return tr('Yeh website Firebase mein allowed nahi hai (owner: setup guide dekhein)', 'यह वेबसाइट Firebase में अनुमत नहीं है (मालिक: सेटअप गाइड देखें)', 'This website is not authorised in Firebase (owner: see setup guide)');
-  return (e as Error)?.message || String(e);
+  if (code.includes('unauthorized-domain')) return tr('Yeh website Firebase mein allowed nahi hai (Authentication → Settings → Authorized domains)', 'यह वेबसाइट Firebase में अनुमत नहीं है (Authentication → Settings → Authorized domains)', 'This website is not allowed in Firebase (Authentication → Settings → Authorized domains)');
+  if (code.includes('captcha') || code.includes('app-credential') || code.includes('app-not-authorized')) return tr('Robot-check fail hua — page refresh karke dobara try karein', 'रोबोट-जाँच विफल — पेज रीफ़्रेश करके दोबारा करें', 'Robot check failed — refresh the page and try again');
+  return undefined;
 }
