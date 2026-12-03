@@ -42,7 +42,7 @@ import {
   type DueInfo,
 } from './selectors';
 import { addDays, addMonths, dayKey, daysBetween, fmtDate, fmtDay, fmtTime, fyLabel, num, pad, startOfDay } from './format';
-import { cleanPhone, fill, sum, uid } from './util';
+import { cleanPhone, fill, secretKey, sum, uid } from './util';
 import { stopLine } from './templates';
 import { asLang, tr, trIn } from './i18n';
 
@@ -295,6 +295,7 @@ export function createCustomer(
     photoConsent: false,
     wallet: { paid: 0, lots: [] },
     reminder: { unanswered: 0 },
+    appKey: secretKey(),
   };
   c.referralCode = makeReferralCode(d, name);
   d.customers.push(c);
@@ -326,7 +327,7 @@ export function createCustomer(
       salon: s.name,
       packPay: pack ? num(pack.pay) : '',
       packGet: pack ? num(pack.get) : '',
-      link: appLink(d, '/c/home'),
+      link: appLink(d, `/c/home?key=${c.appKey}`),
     });
     if (text) pushMessage(d, { toName: name, toPhone: phone, kind: 'welcome', text, customerId: c.id }, input.at);
   }
@@ -587,7 +588,7 @@ export function createBill(d: DB, draft: BillDraft, o: { byRole: Role; byName: s
       total: num(p.total),
       walletLine,
       name: c.name.split(' ')[0],
-      link: appLink(d, '/c/book'),
+      link: appLink(d, c.appKey ? `/c/home?key=${c.appKey}` : '/c/book'),
     });
     if (text) pushMessage(d, { toName: c.name, toPhone: c.phone, kind: 'bill', text, customerId: c.id }, o.at);
   }

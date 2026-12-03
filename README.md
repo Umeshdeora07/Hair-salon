@@ -2,38 +2,35 @@
 
 A mobile-first web app (installable on the phone) for Indian hair salons and barbershops. It turns every walk-in into a saved customer who keeps coming back — prepaid wallet, smart reminders, add-ons, referrals — and gives the owner one dashboard for all earnings.
 
-It is a real app: logins use the customer's mobile number + SMS OTP, and data is stored in **Firebase** (Google's database), with security rules so each salon's data stays separate and each person sees only what their role allows.
+It is a real app: everyone logs in with their Google account (free, no SMS), and data is stored in **Firebase** (Google's database), with security rules so each salon's data stays separate and each person sees only what their role allows.
 
 ## How login works
 
-Everyone opens the same link and logs in with **their own mobile number + OTP**. The app looks the number up and opens the right screens by itself:
+Everyone logs in with **"Continue with Google"**. It is free (no SMS, no OTP), and the app opens the right screens for each person:
 
 | Who | How they get access | What they see |
 |---|---|---|
-| **Owner** | Opens the app, logs in, taps **"Mera salon hai"** and registers the salon. That number becomes the owner. | Dashboard, billing, customers, services, staff, offers, reminders, expenses, settings. |
-| **Barber / staff** | The owner adds their name + mobile number in **More → Staff**. The barber then logs in with that number. | Only their own bookings, bills and commission (today and this month). |
-| **Customer** | Scans the salon's QR / opens its link (**More → QR / link**), logs in, enters their name. Or the owner bills them at the counter first — then they just log in and their history and wallet are already there. | Only their own wallet, visits, bookings, reminders and referrals. |
+| **Owner** | Logs in and taps **"I own a salon"** to register. That Google account becomes the owner. | Dashboard, billing, customers, services, staff, offers, reminders, expenses, settings. |
+| **Barber** | The owner adds their name and **Gmail** in **More → Staff**. The barber logs in with that Gmail. | Only their own bookings, bills and commission. |
+| **Customer** | Every bill and welcome message on WhatsApp carries the customer's **personal link**. Opening it and logging in connects their Google account to their record. New customers can also scan the salon's QR code and sign up with their mobile number. | Only their own wallet, visits, bookings, reminders and referrals. |
 
-One number can have more than one role (e.g. an owner who is also a customer elsewhere) — the app asks which account to open, and you can switch later.
+If a number is already a customer, nobody else can sign up with it; they need the personal link from the salon. The owner can resend that link or reset a customer's app login from the customer's page.
 
-Language: **Hinglish, हिंदी or English**, chosen on first open and changeable any time (login screen, customer Profile, owner More, barber Today).
+Language: **हिंदी or English**, chosen on first open and changeable any time.
 
-## Setup (one time, about 15 minutes)
+## Setup (one time)
 
-1. **Create a Firebase project** — go to <https://console.firebase.google.com> → *Add project* → name it (e.g. `baarbaar-salon`) → you can turn Google Analytics off → *Create*.
-2. **Turn on phone login** — *Build → Authentication → Get started → Sign-in method → Phone → Enable → Save*.
-   - Under *Phone numbers for testing*, add a few numbers with fixed codes (e.g. `+91 9999900001` → `123456`). These log in **free, without SMS** — use them to try everything.
-   - *Authentication → Settings → Authorized domains → Add domain*: `umeshdeora07.github.io`.
-   - *Authentication → Settings → SMS region policy*: allow only **India**. This stops SMS fraud from other countries.
-3. **Create the database** — *Build → Firestore Database → Create database* → location **asia-south1 (Mumbai)** → *Production mode*.
-4. **Paste the security rules** — *Firestore → Rules* → replace everything with the contents of [`firestore.rules`](firestore.rules) → *Publish*.
-5. **Connect the app** — *Project settings (⚙) → Your apps → Web (`</>`)* → register an app → copy the `firebaseConfig` values into [`src/firebase-config.ts`](src/firebase-config.ts). (These values are not secret; the security rules protect the data.)
-6. **Publish the website** — on GitHub: *Settings → Pages → Build and deployment → Source: GitHub Actions*. Every push then rebuilds the site: the home page at **<https://umeshdeora07.github.io/Hair-salon/>** and the app at **<https://umeshdeora07.github.io/Hair-salon/app/>**.
-7. **Real SMS for everyone** (when you're ready) — Firebase sends real OTP SMS only on the pay-as-you-go **Blaze** plan: *Upgrade* in the console and set a budget alert (e.g. ₹500/month). An SMS to India costs about $0.07 (≈ ₹6) and the first 10 per day are free. People stay logged in, so they normally need an OTP only once per phone. The database itself stays within Firebase's free daily quota for a small salon.
+1. **Firebase project**: <https://console.firebase.google.com> → *Add project*.
+2. **Turn on Google login**: *Authentication → Sign-in method → Add new provider → Google → Enable*, pick a support email, *Save*.
+3. **Allow the website**: *Authentication → Settings → Authorized domains → Add domain* `umeshdeora07.github.io`.
+4. **Database**: *Firestore Database → Create database*, location **asia-south1 (Mumbai)**, *Production mode*.
+5. **Security rules**: *Firestore → Rules*, replace everything with [`firestore.rules`](firestore.rules), *Publish*. (Paste it again whenever this file changes.)
+6. **Connect the app**: copy the web app's `firebaseConfig` into [`src/firebase-config.ts`](src/firebase-config.ts).
+7. **Publish the website**: GitHub *Settings → Pages → Source: GitHub Actions*. The home page is at <https://umeshdeora07.github.io/Hair-salon/> and the app at <https://umeshdeora07.github.io/Hair-salon/app/>.
 
-Then: open the link on your phone → log in → **"Mera salon hai"** → register → add barbers → put the QR on the counter.
+Google login and the free Firestore quota cover a small salon at no cost; no billing account is needed.
 
-**Install on the phone:** Android (Chrome) ⋮ → *Add to Home screen / Install app*; iPhone (Safari) Share → *Add to Home Screen*.
+**Install on the phone:** Android (Chrome) ⋮ → *Add to Home screen / Install app*; iPhone (Safari) Share → *Add to Home Screen*. On a computer the same link opens as a full website with a side menu.
 
 ## What's in it
 
@@ -71,7 +68,7 @@ Local testing without a Firebase project, using the emulators:
 
 ```bash
 npx firebase-tools emulators:start --only auth,firestore --project demo-baarbaar
-VITE_EMULATOR=1 npm run dev       # OTP codes: http://localhost:9099/emulator/v1/projects/demo-baarbaar/verificationCodes
+VITE_EMULATOR=1 npm run dev       # Google login uses the emulator's test accounts
 npm run test:rules                # security-rule tests (emulator must be running)
 ```
 
@@ -82,10 +79,10 @@ firestore.rules          who can read / write what
 src/lib/store.ts         login → role → live data; saves changes to Firestore
 src/lib/actions.ts       wallet, billing, referral, booking, queue, reminder rules
 src/lib/defaults.ts      services, prices, combos and messages a new salon starts with
-src/screens/auth/*       language, OTP login, role choice, register salon, join salon
+src/screens/auth/*       language, Google login, role choice, register salon, join salon
 src/screens/customer/*   customer app
 src/screens/owner/*      owner app
 src/screens/staff/*      barber app
 ```
 
-React + TypeScript + Vite (shipped on Preact in production), Firebase Auth (phone) + Firestore with offline cache, installable PWA.
+React + TypeScript + Vite (shipped on Preact in production), Firebase Auth (Google) + Firestore with offline cache, installable PWA.

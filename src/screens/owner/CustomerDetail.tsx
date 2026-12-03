@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { MessageCircle, Minus, Phone, Plus, Receipt, Undo2, Wallet } from 'lucide-react';
-import { getPhoto, mutate, useDB } from '../../lib/store';
+import { Link2, MessageCircle, Minus, Phone, Plus, Receipt, Undo2, Wallet } from 'lucide-react';
+import { getPhoto, mutate, personalLink, resetCustomerAccess, useDB } from '../../lib/store';
 import { useNow } from '../../lib/hooks';
 import { go } from '../../lib/router';
 import { tr } from '../../lib/i18n';
 import { fmtDate, fmtDay, fmtPhone, fmtTime, monthName, rupee } from '../../lib/format';
 import { barberMap, customerStats, getCustomer, nextDue, salonOf, walletBalance } from '../../lib/selectors';
 import { adjustWallet, refundToWallet, topUp } from '../../lib/actions';
-import { Avatar, Badge, Page, ReasonSheet, Seg, Sheet, attempt } from '../../components/ui';
+import { Avatar, Badge, Page, ReasonSheet, Seg, Sheet, attempt, toast } from '../../components/ui';
 import { WalletHistory } from '../../components/shared';
 import { waLink } from '../../lib/util';
 import type { PayMode, WalletPack } from '../../lib/types';
@@ -64,6 +64,25 @@ export default function OwnerCustomerDetail({ id }: { id: string }) {
         </div>
         <button className="btn primary block" onClick={() => go(`/o/billing?customer=${c.id}`)}>
           <Receipt size={18} /> {tr('Naya bill', 'नया बिल', 'New bill')}
+        </button>
+        <a
+          className="btn soft block"
+          href={waLink(c.phone, tr('', `नमस्ते ${c.name.split(' ')[0]} जी! ${s.name} में आपका वॉलेट, बिल और बुकिंग यहाँ देखें: ${personalLink(c.appKey)}`, `Hello ${c.name.split(' ')[0]}! See your ${s.name} wallet, bills and bookings here: ${personalLink(c.appKey)}`))}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <Link2 size={18} /> {tr('', 'ऐप का पर्सनल लिंक भेजें', 'Send personal app link')}
+        </a>
+        <button
+          className="btn ghost sm"
+          style={{ alignSelf: 'center' }}
+          onClick={() =>
+            void resetCustomerAccess(c.id)
+              .then((n) => toast(tr('', `${n} अकाउंट हटाए गए। नया लिंक भेजें।`, `${n} linked account(s) removed. Send the new link.`)))
+              .catch(() => toast(tr('', 'नहीं हो पाया, दोबारा कोशिश करें', 'Could not reset, please try again'), true))
+          }
+        >
+          {tr('', 'ऐप लॉगिन रीसेट करें', 'Reset app login')}
         </button>
       </div>
 

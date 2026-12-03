@@ -2,11 +2,13 @@ import { initializeApp, type FirebaseApp } from 'firebase/app';
 import {
   connectAuthEmulator,
   getAuth,
-  RecaptchaVerifier,
-  signInWithPhoneNumber,
+  getRedirectResult,
+  GoogleAuthProvider,
+  signInWithCredential,
+  signInWithPopup,
+  signInWithRedirect,
   signOut,
   type Auth,
-  type ConfirmationResult,
 } from 'firebase/auth';
 import {
   connectFirestoreEmulator,
@@ -46,51 +48,31 @@ export function fb() {
       const host = location.hostname;
       connectAuthEmulator(auth, `http://${host}:9099`, { disableWarnings: true });
       connectFirestoreEmulator(fs, host, 8080);
-      auth.settings.appVerificationDisabledForTesting = true;
+      // Test hook: log in as any Google account without the popup.
+      (window as unknown as { __testLogin: (email: string, name: string) => Promise<unknown> }).__testLogin = (email, name) =>
+        signInWithCredential(auth!, GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name })));
     }
+    // Finish a redirect login (used when the browser blocks popups).
+    getRedirectResult(auth).catch(() => {});
   }
   return { app: app!, auth: auth!, fs: fs! };
 }
 
-let verifier: RecaptchaVerifier | null = null;
-
-// Google's "not a robot" check needs a fresh box for every try; reusing the
-// old one after a failed attempt gives "reCAPTCHA has already been rendered".
-function freshRecaptchaBox(): HTMLElement {
-  document.getElementById('recaptcha-box')?.remove();
-  const el = document.createElement('div');
-  el.id = 'recaptcha-box';
-  document.body.appendChild(el);
-  return el;
-}
-
-function resetVerifier() {
-  try {
-    verifier?.clear();
-  } catch {
-    /* already gone */
-  }
-  verifier = null;
-}
-
-/** Sends an SMS OTP to an Indian mobile number (10 digits). */
-export async function sendOtp(phone10: string, lang: string): Promise<ConfirmationResult> {
+/** "Continue with Google": free, no SMS. Popup first; redirect if the browser blocks popups. */
+export async function signInWithGoogle(lang: string) {
   const { auth } = fb();
-  auth.languageCode = lang === 'en' ? 'en' : 'hi';
-  resetVerifier();
-  verifier = new RecaptchaVerifier(auth, freshRecaptchaBox(), { size: 'invisible' });
+  auth.languageCode = lang === 'hi' ? 'hi' : 'en';
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
   try {
-    return await signInWithPhoneNumber(auth, '+91' + phone10, verifier);
+    await signInWithPopup(auth, provider);
   } catch (e) {
-    resetVerifier();
-    throw new Error(authMessage(e));
-  }
-}
-
-export async function confirmOtp(c: ConfirmationResult, code: string) {
-  try {
-    await c.confirm(code);
-  } catch (e) {
+    const code = (e as { code?: string })?.code ?? '';
+    if (code.includes('popup-blocked') || code.includes('operation-not-supported')) {
+      await signInWithRedirect(auth, provider);
+      return;
+    }
+    if (code.includes('popup-closed') || code.includes('cancelled-popup')) return;
     throw new Error(authMessage(e));
   }
 }
@@ -104,20 +86,14 @@ export function authMessage(e: unknown): string {
   const raw = ((e as Error)?.message || String(e)).replace(/^Firebase:\s*/, '').trim();
   const msg = friendly(code);
   if (!msg) return raw;
-  // Firebase's own words (e.g. which setting blocks the SMS) help the owner fix it.
-  const detail = raw && !/^Error \(auth\/[\w-]+\)\.?$/.test(raw) ? raw : code;
-  return `${msg} (${detail})`;
+  return `${msg} (${code})`;
 }
 
 function friendly(code: string): string | undefined {
-  if (code.includes('invalid-verification-code')) return tr('OTP galat hai', 'OTP ग़लत है', 'Wrong OTP');
-  if (code.includes('code-expired')) return tr('OTP purana ho gaya, dobara bhejiye', 'OTP पुराना हो गया, दोबारा भेजें', 'OTP expired, send again');
-  if (code.includes('invalid-phone-number')) return tr('Mobile number sahi nahi hai', 'मोबाइल नंबर सही नहीं है', 'Invalid mobile number');
-  if (code.includes('billing-not-enabled')) return tr('SMS login ke liye Firebase mein billing (Blaze plan) on karni hogi', 'SMS लॉगिन के लिए Firebase में बिलिंग (Blaze प्लान) चालू करनी होगी', 'SMS login needs billing (Blaze plan) turned on in Firebase');
-  if (code.includes('operation-not-allowed')) return tr('Firebase mein Phone login on nahi hai (Authentication → Sign-in method → Phone)', 'Firebase में फ़ोन लॉगिन चालू नहीं है (Authentication → Sign-in method → Phone)', 'Phone login is not turned on in Firebase (Authentication → Sign-in method → Phone)');
-  if (code.includes('too-many-requests') || code.includes('quota-exceeded')) return tr('Bahut baar try hua, thodi der baad try karein', 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें', 'Too many tries, please wait and retry');
-  if (code.includes('network')) return tr('Internet check karein', 'इंटरनेट जाँचें', 'Check your internet');
-  if (code.includes('unauthorized-domain')) return tr('Yeh website Firebase mein allowed nahi hai (Authentication → Settings → Authorized domains)', 'यह वेबसाइट Firebase में अनुमत नहीं है (Authentication → Settings → Authorized domains)', 'This website is not allowed in Firebase (Authentication → Settings → Authorized domains)');
-  if (code.includes('captcha') || code.includes('app-credential') || code.includes('app-not-authorized')) return tr('Robot-check fail hua. Page refresh karke dobara try karein', 'रोबोट-जाँच विफल, पेज रीफ़्रेश करके दोबारा करें', 'The robot check didn’t work. Refresh the page and try again.');
+  if (code.includes('operation-not-allowed')) return tr('', 'Firebase में Google लॉगिन चालू नहीं है (Authentication → Sign-in method → Google)', 'Google login is not turned on in Firebase (Authentication → Sign-in method → Google)');
+  if (code.includes('unauthorized-domain')) return tr('', 'यह वेबसाइट Firebase में अनुमत नहीं है (Authentication → Settings → Authorized domains)', 'This website is not allowed in Firebase (Authentication → Settings → Authorized domains)');
+  if (code.includes('network')) return tr('', 'इंटरनेट जाँचें और दोबारा कोशिश करें', 'Please check your internet and try again');
+  if (code.includes('too-many-requests')) return tr('', 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें', 'Too many tries. Please wait a little and try again.');
+  if (code.includes('user-disabled')) return tr('', 'यह अकाउंट बंद है', 'This account has been disabled');
   return undefined;
 }

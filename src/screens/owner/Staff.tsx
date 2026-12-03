@@ -35,7 +35,7 @@ export default function OwnerStaff() {
       actions={
         <button
           className="btn sm primary"
-          onClick={() => setEdit({ id: '', salonId: s.id, name: '', phone: '', serviceIds: servicesOf(db).filter((x) => x.gender !== 'F').map((x) => x.id), commission: 30, attendance: {}, active: true, color: COLORS[barbersOf(db).length % COLORS.length] })}
+          onClick={() => setEdit({ id: '', salonId: s.id, name: '', phone: '', email: '', serviceIds: servicesOf(db).filter((x) => x.gender !== 'F').map((x) => x.id), commission: 30, attendance: {}, active: true, color: COLORS[barbersOf(db).length % COLORS.length] })}
         >
           <Plus size={16} /> {tr('Naya', 'नया', 'Add')}
         </button>
@@ -79,7 +79,7 @@ export default function OwnerStaff() {
               <button className="btn sm" onClick={() => setEdit({ ...b, serviceIds: [...b.serviceIds], attendance: { ...b.attendance } })}>
                 {tr('Badlo', 'बदलें', 'Edit')}
               </button>
-              {!b.phone && <span className="small warn">{tr('Number nahi. Login nahi kar payenge', 'नंबर नहीं, लॉगिन नहीं कर पाएँगे', 'No mobile number, so they can’t log in')}</span>}
+              {b.email ? <span className="small muted">{b.email}</span> : <span className="small warn">{tr('', 'Gmail नहीं जोड़ा, इसलिए लॉगिन नहीं कर पाएँगे', 'No Gmail added, so they can’t log in')}</span>}
             </div>
           </div>
         );
@@ -120,9 +120,12 @@ function BarberSheet({ value, onClose }: { value: Barber | null; onClose: () => 
         <input className="input" value={x.name} onChange={(e) => setX({ ...x, name: e.target.value })} />
       </Field>
       <Field
-        label={tr('Mobile number', 'मोबाइल नंबर', 'Mobile number')}
-        hint={tr('Barber isi number se OTP daal kar login karega aur sirf apni bookings aur kamai dekhega', 'बार्बर इसी नंबर से OTP डालकर लॉगिन करेगा और सिर्फ़ अपनी बुकिंग और कमाई देखेगा', 'The barber logs in with this number (OTP) and sees only their own bookings and earnings')}
+        label={tr('', 'Gmail (लॉगिन के लिए)', 'Gmail (for login)')}
+        hint={tr('', 'बार्बर इसी Gmail से "Google से जारी रखें" दबाकर लॉगिन करेगा और सिर्फ़ अपनी बुकिंग और कमाई देखेगा', 'The barber taps "Continue with Google" with this Gmail and sees only their own bookings and earnings')}
       >
+        <input className="input" type="email" inputMode="email" autoCapitalize="none" placeholder="name@gmail.com" value={x.email ?? ''} onChange={(e) => setX({ ...x, email: e.target.value.trim().toLowerCase() })} />
+      </Field>
+      <Field label={tr('', 'मोबाइल नंबर (वैकल्पिक)', 'Mobile number (optional)')}>
         <div className="input-prefix">
           <b>+91</b>
           <input className="input" inputMode="numeric" maxLength={10} value={x.phone} onChange={(e) => setX({ ...x, phone: e.target.value.replace(/\D/g, '') })} />
@@ -145,7 +148,7 @@ function BarberSheet({ value, onClose }: { value: Barber | null; onClose: () => 
       <ToggleRow title={tr('Kaam par hain', 'काम पर हैं', 'Active')} on={x.active} onChange={(v) => setX({ ...x, active: v })} />
       <button
         className="btn primary lg block"
-        disabled={!x.name.trim() || (!!x.phone && !/^[6-9]\d{9}$/.test(x.phone)) || barbersOf(db).some((b) => b.id !== x.id && !!x.phone && b.phone === x.phone)}
+        disabled={!x.name.trim() || (!!x.phone && !/^[6-9]\d{9}$/.test(x.phone)) || (!!x.email && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(x.email)) || barbersOf(db).some((b) => b.id !== x.id && !!x.email && b.email === x.email)}
         onClick={() => {
           mutate((d) => {
             if (!x.id) d.barbers.push({ ...x, id: uid('brb'), name: x.name.trim() });

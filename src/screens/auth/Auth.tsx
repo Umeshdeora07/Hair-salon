@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { ChevronRight, LogOut, RefreshCw, Scissors, ShieldCheck, Store, User, UserCog } from 'lucide-react';
-import type { ConfirmationResult } from 'firebase/auth';
 import { APP_NAME } from '../../config';
 import { LANG_LABEL, tr } from '../../lib/i18n';
-import { confirmOtp, sendOtp } from '../../lib/firebase';
+import { signInWithGoogle } from '../../lib/firebase';
 import {
   chooseAnother,
   clearJoin,
   joinSalon,
   lookupSalon,
+  AlreadyCustomer,
   openLinkById,
   refreshLinks,
   registerSalon,
@@ -129,75 +129,44 @@ function SalonBadge() {
   );
 }
 
-export function PhoneLogin() {
+function GoogleG() {
+  return (
+    <svg width="22" height="22" viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
+export function GoogleLogin() {
   const db = useDB();
-  const [phone, setPhone] = useState('');
-  const [otp, setOtp] = useState('');
-  const [conf, setConf] = useState<ConfirmationResult | null>(null);
+  const s = useSession();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-
-  const send = async () => {
+  const go = async () => {
     setBusy(true);
     setErr('');
     try {
-      setConf(await sendOtp(phone, db.ui.lang));
+      await signInWithGoogle(db.ui.lang);
     } catch (e) {
       setErr((e as Error).message);
     }
     setBusy(false);
   };
-  const verify = async () => {
-    if (!conf) return;
-    setBusy(true);
-    setErr('');
-    try {
-      await confirmOtp(conf, otp);
-    } catch (e) {
-      setErr((e as Error).message);
-      setBusy(false);
-    }
-  };
-
   return (
-    <Shell card title={tr('Mobile number se login', 'मोबाइल नंबर से लॉगिन', 'Log in with your mobile number')} sub={tr('Owner, barber ya customer. Sab apne number se. App apne aap sahi screen kholega.', 'मालिक, बार्बर या ग्राहक, सब अपने नंबर से। ऐप अपने आप सही स्क्रीन खोलेगा।', 'Owners, barbers and customers all log in with their own number, and the app opens the right screen.')}>
+    <Shell
+      card
+      title={tr('', 'लॉगिन करें', 'Log in')}
+      sub={tr('', 'मालिक, बार्बर और ग्राहक, सब अपने Google अकाउंट से लॉगिन करते हैं। ऐप अपने आप सही स्क्रीन खोल देगा।', 'Owners, barbers and customers all log in with their Google account, and the app opens the right screen.')}
+    >
       <SalonBadge />
-      {!conf ? (
-        <>
-          <Field label={tr('Mobile number', 'मोबाइल नंबर', 'Mobile number')}>
-            <div className="input-prefix">
-              <b>+91</b>
-              <input id="phone" className="input big" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} autoFocus />
-            </div>
-          </Field>
-          <button className="btn primary lg block" disabled={phone.length !== 10 || !/^[6-9]/.test(phone) || busy} onClick={send}>
-            {busy ? <span className="pulse">{tr('Bhej rahe hain…', 'भेज रहे हैं…', 'Sending…')}</span> : tr('OTP bhejo', 'OTP भेजें', 'Send OTP')}
-          </button>
-          {phone.length === 10 && !/^[6-9]/.test(phone) && <div className="small bad">{tr('Indian mobile number 6, 7, 8 ya 9 se shuru hota hai', 'भारतीय मोबाइल नंबर 6, 7, 8 या 9 से शुरू होता है', 'Indian mobile numbers start with 6, 7, 8 or 9')}</div>}
-        </>
-      ) : (
-        <>
-          <div className="small muted">
-            {tr('SMS se OTP bheja gaya', 'SMS से OTP भेजा गया', 'OTP sent by SMS to')} +91 {phone}
-          </div>
-          <Field label="OTP">
-            <input id="otp" className="input big center" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otp} onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))} autoFocus />
-          </Field>
-          <button className="btn primary lg block" disabled={otp.length !== 6 || busy} onClick={verify}>
-            <ShieldCheck size={20} /> {busy ? tr('Check ho raha hai…', 'जाँच हो रही है…', 'Checking…') : tr('Login karo', 'लॉगिन करें', 'Log in')}
-          </button>
-          <button
-            className="btn ghost block"
-            onClick={() => {
-              setConf(null);
-              setOtp('');
-            }}
-          >
-            {tr('Number badlo / OTP dobara', 'नंबर बदलें / OTP दोबारा', 'Change number / resend OTP')}
-          </button>
-        </>
-      )}
-      {err && <div className="card warnbox small bold">{err}</div>}
+      <button className="btn lg block" style={{ gap: 12 }} disabled={busy} onClick={go}>
+        <GoogleG /> {busy ? tr('', 'खुल रहा है…', 'Opening…') : tr('', 'Google से जारी रखें', 'Continue with Google')}
+      </button>
+      <div className="tiny faint center">{tr('', 'कोई SMS या OTP नहीं। आपका फ़ोन जिस Gmail से चलता है, वही चुनें।', 'No SMS or OTP. Pick the Gmail account you use on your phone.')}</div>
+      {(err || s.error) && <div className="card warnbox small bold">{err || s.error}</div>}
     </Shell>
   );
 }
@@ -210,7 +179,7 @@ export function roleLabel(r: 'owner' | 'staff' | 'customer') {
 export function ChooseRole() {
   const s = useSession();
   return (
-    <Shell title={tr('Kaun sa account kholein?', 'कौन सा अकाउंट खोलें?', 'Which account?')} sub={`+91 ${s.phone?.slice(3)}`}>
+    <Shell title={tr('Kaun sa account kholein?', 'कौन सा अकाउंट खोलें?', 'Which account?')} sub={s.email}>
       {s.error && <div className="card warnbox small">{s.error}</div>}
       <div className="list">
         {s.links.map((l) => {
@@ -263,12 +232,12 @@ export function Welcome() {
   const [mode, setMode] = useState<'' | 'join' | 'register' | 'staff'>('');
   if (s.joinSlug) return <JoinSalon slug={s.joinSlug} />;
   return (
-    <Shell title={tr('Swagat hai! 🙏', 'स्वागत है! 🙏', 'Welcome! 🙏')} sub={`+91 ${s.phone?.slice(3)} · ${tr('Aap kaun hain?', 'आप कौन हैं?', 'Who are you?')}`}>
+    <Shell title={tr('Swagat hai! 🙏', 'स्वागत है! 🙏', 'Welcome! 🙏')} sub={`${s.email} · ${tr('Aap kaun hain?', 'आप कौन हैं?', 'Who are you?')}`}>
       {s.error && <div className="card warnbox small">{s.error}</div>}
       {mode === '' && (
         <>
           <RoleCard icon={<User size={22} />} title={tr('Main customer hoon', 'मैं ग्राहक हूँ', "I'm a customer")} sub={tr('Salon ka link kholiye ya salon code daaliye', 'सैलून का लिंक खोलें या सैलून कोड डालें', "Open the salon's link or enter its code")} onClick={() => setMode('join')} />
-          <RoleCard icon={<UserCog size={22} />} title={tr('Main barber / staff hoon', 'मैं बार्बर / स्टाफ़ हूँ', "I'm a barber / staff")} sub={tr('Owner aapka number Staff mein jodega', 'मालिक आपका नंबर स्टाफ़ में जोड़ेगा', 'The owner adds your number under Staff')} onClick={() => setMode('staff')} />
+          <RoleCard icon={<UserCog size={22} />} title={tr('Main barber / staff hoon', 'मैं बार्बर / स्टाफ़ हूँ', "I'm a barber / staff")} sub={tr('', 'मालिक आपका Gmail स्टाफ़ में जोड़ेगा', 'The owner adds your Gmail under Staff')} onClick={() => setMode('staff')} />
           <RoleCard icon={<Store size={22} />} title={tr('Mera salon hai (owner)', 'मेरा सैलून है (मालिक)', 'I own a salon')} sub={tr('2 minute mein salon register karo', '2 मिनट में सैलून रजिस्टर करें', 'Register your salon in 2 minutes')} onClick={() => setMode('register')} />
         </>
       )}
@@ -279,9 +248,9 @@ export function Welcome() {
           <div className="bold">{tr('Owner se kahiye:', 'मालिक से कहिए:', 'Ask the owner to:')}</div>
           <div className="small">
             {tr(
-              `More → Staff → "+ Naya" mein aapka naam aur yeh number (${s.phone?.slice(3)}) daalein. Phir yahan "Dobara check karo" dabaiye.`,
-              `More → Staff → "+ नया" में आपका नाम और यह नंबर (${s.phone?.slice(3)}) डालें। फिर यहाँ "दोबारा जाँचें" दबाएँ।`,
-              `Add your name and this number (${s.phone?.slice(3)}) under More → Staff → "+ Add". Then tap "Check again" here.`,
+              '',
+              `More → Staff → "+ नया" में आपका नाम और यह Gmail (${s.email}) डालें। फिर यहाँ "दोबारा जाँचें" दबाएँ।`,
+              `Add your name and this Gmail (${s.email}) under More → Staff → "+ Add". Then tap "Check again" here.`,
             )}
           </div>
           <button className="btn primary block" onClick={() => refreshLinks()}>
@@ -353,7 +322,8 @@ function FindSalon({ onCancel }: { onCancel: () => void }) {
 function JoinSalon({ slug, embedded, onCancel }: { slug: string; embedded?: boolean; onCancel?: () => void }) {
   const s = useSession();
   const [info, setInfo] = useState<Awaited<ReturnType<typeof lookupSalon>> | null>(null);
-  const [name, setName] = useState('');
+  const [name, setName] = useState(s.name ?? '');
+  const [phone, setPhone] = useState('');
   const [gender, setGender] = useState<Gender>('M');
   const [bday, setBday] = useState('');
   const [code, setCode] = useState(s.joinRef ?? '');
@@ -385,6 +355,12 @@ function JoinSalon({ slug, embedded, onCancel }: { slug: string; embedded?: bool
         <Field label={tr('Aapka naam', 'आपका नाम', 'Your name')}>
           <input id="join-name" className="input" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </Field>
+        <Field label={tr('', 'मोबाइल नंबर', 'Mobile number')} hint={tr('', 'सैलून इसी नंबर से आपका बिल और वॉलेट रखेगा', 'The salon keeps your bills and wallet under this number')}>
+          <div className="input-prefix">
+            <b>+91</b>
+            <input id="join-phone" className="input" inputMode="numeric" autoComplete="tel-national" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+          </div>
+        </Field>
         <Seg<Gender>
           value={gender}
           onChange={setGender}
@@ -411,14 +387,18 @@ function JoinSalon({ slug, embedded, onCancel }: { slug: string; embedded?: bool
         {err && <div className="card warnbox small">{err}</div>}
         <button
           className="btn primary lg block"
-          disabled={!name.trim() || busy}
+          disabled={!name.trim() || !/^[6-9]\d{9}$/.test(phone) || busy}
           onClick={async () => {
             setBusy(true);
             setErr('');
             try {
-              await joinSalon(info.id, { name, gender, birthday: bday || undefined, consent, refCode: code || undefined });
+              await joinSalon(info.id, { name, phone, gender, birthday: bday || undefined, consent, refCode: code || undefined });
             } catch (e) {
-              setErr((e as Error).message);
+              setErr(
+                e instanceof AlreadyCustomer
+                  ? tr('', `यह नंबर ${info.name} में पहले से ग्राहक है। सैलून से कहें कि वह आपका पर्सनल लिंक व्हाट्सऐप पर भेजे, उसे खोलकर लॉगिन करें।`, `This number is already a customer at ${info.name}. Ask the salon to send your personal link on WhatsApp, then open it and log in.`)
+                  : (e as Error).message,
+              );
               setBusy(false);
             }
           }}
@@ -430,7 +410,7 @@ function JoinSalon({ slug, embedded, onCancel }: { slug: string; embedded?: bool
 
   if (embedded) return <div className="col">{body}{onCancel && <button className="btn ghost block" onClick={onCancel}>{tr('Wapas', 'वापस', 'Back')}</button>}</div>;
   return (
-    <Shell card title={tr('Salon se judiye', 'सैलून से जुड़ें', 'Join the salon')} sub={`+91 ${s.phone?.slice(3)}`}>
+    <Shell card title={tr('Salon se judiye', 'सैलून से जुड़ें', 'Join the salon')} sub={s.email}>
       {body}
       <button
         className="btn ghost block"
@@ -449,7 +429,8 @@ function RegisterSalon({ onCancel }: { onCancel: () => void }) {
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
   const [address, setAddress] = useState('');
-  const [owner, setOwner] = useState('');
+  const [owner, setOwner] = useState(useSession().name ?? '');
+  const [phone, setPhone] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   return (
@@ -468,15 +449,21 @@ function RegisterSalon({ onCancel }: { onCancel: () => void }) {
       <Field label={tr('Aapka naam', 'आपका नाम', 'Your name')}>
         <input id="reg-owner" className="input" value={owner} onChange={(e) => setOwner(e.target.value)} />
       </Field>
+      <Field label={tr('', 'सैलून का मोबाइल / व्हाट्सऐप नंबर', 'Salon mobile / WhatsApp number')} hint={tr('', 'रोज़ का सारांश इसी नंबर पर भेजा जाएगा', 'Your daily summary is sent to this number')}>
+        <div className="input-prefix">
+          <b>+91</b>
+          <input id="reg-phone" className="input" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+        </div>
+      </Field>
       {err && <div className="small bad">{err}</div>}
       <button
         className="btn primary lg block"
-        disabled={!name.trim() || !city.trim() || !owner.trim() || busy}
+        disabled={!name.trim() || !city.trim() || !owner.trim() || !/^[6-9]\d{9}$/.test(phone) || busy}
         onClick={async () => {
           setBusy(true);
           setErr('');
           try {
-            await registerSalon({ name, city, address, ownerName: owner });
+            await registerSalon({ name, city, address, ownerName: owner, phone });
           } catch (e) {
             setErr((e as Error).message);
             setBusy(false);

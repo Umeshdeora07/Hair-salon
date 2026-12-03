@@ -98,6 +98,7 @@ export default function OwnerDashboard() {
 
   return (
     <Page
+      wide
       title={tr('Dashboard', 'डैशबोर्ड', 'Dashboard')}
       hero={
         <>
@@ -128,7 +129,7 @@ export default function OwnerDashboard() {
         </>
       }
     >
-      <div className="quick">
+      <div className="quick full">
         <button onClick={() => go('/o/billing')}>
           <span className="qi">
             <Receipt size={24} />
@@ -167,9 +168,6 @@ export default function OwnerDashboard() {
           <Delta pct={cards.year.pct} />
         </div>
       </div>
-      <div className="tiny faint" style={{ marginTop: -8 }}>
-        {tr('% badlav: pichhle din / mahine / saal ke isi samay tak se', '% बदलाव: पिछले महीने / साल के इसी समय तक से', '% change vs the same point of last month / year')}
-      </div>
 
       <div className="card goodbox">
         <div className="small bold">{tr('Aaj band karte waqt WhatsApp summary', 'आज बंद करते समय व्हाट्सऐप सारांश', 'Closing-time WhatsApp summary')}</div>
@@ -192,7 +190,11 @@ export default function OwnerDashboard() {
       </div>
 
       {/* filters: one row above the charts */}
-      <div className="chips no-print">
+      <div className="tiny faint full" style={{ marginTop: -6 }}>
+        {tr('% badlav: pichhle din / mahine / saal ke isi samay tak se', '% बदलाव: पिछले महीने / साल के इसी समय तक से', '% change vs the same point of last month / year')}
+      </div>
+
+      <div className="chips no-print full">
         {presets.map(([p, label]) => (
           <button key={p} className={`chip${preset === p ? ' on' : ''}`} onClick={() => setPreset(p)}>
             {label}
@@ -200,16 +202,16 @@ export default function OwnerDashboard() {
         ))}
       </div>
       {preset === 'custom' && (
-        <div className="grid2 no-print">
+        <div className="grid2 no-print full">
           <input className="input" type="date" value={cFrom} max={cTo} onChange={(e) => setCFrom(e.target.value)} />
           <input className="input" type="date" value={cTo} min={cFrom} max={dayKey(now)} onChange={(e) => setCTo(e.target.value)} />
         </div>
       )}
-      <div className="small muted" style={{ marginTop: -6 }}>
+      <div className="small muted full" style={{ marginTop: -6 }}>
         {fmtDate(range.from, true)} – {fmtDate(range.to, true)}
       </div>
 
-      <div className="grid2">
+      <div className="grid2 full">
         <div className="stat">
           <span className="label">{tr('Kamai', 'कमाई', 'Earnings')}</span>
           <span className="value">{rupee(revenue)}</span>
@@ -229,7 +231,7 @@ export default function OwnerDashboard() {
       </div>
 
       {series.length > 1 && (
-        <div className="card">
+        <div className="card full">
           <div className="card-head">
             <h3>{tr('Roz ki kamai', 'रोज़ की कमाई', 'Daily earnings')}</h3>
             {selDay !== null && series[selDay] && (
@@ -447,7 +449,7 @@ export default function OwnerDashboard() {
         </div>
       </div>
 
-      <div className="card">
+      <div className="card full">
         <div className="card-head">
           <h3>{tr('Kab bheed hoti hai', 'कब भीड़ होती है', 'Busy hours')}</h3>
           {selCell && (

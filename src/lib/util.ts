@@ -115,3 +115,10 @@ export function shade(hex: string, amt: number): string {
   const f = (c: number) => Math.round(c * (1 - amt));
   return `#${[f((n >> 16) & 255), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
+
+/** Random secret for personal links (about 120 bits). */
+export function secretKey(): string {
+  const a = new Uint8Array(15);
+  crypto.getRandomValues(a);
+  return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
+}

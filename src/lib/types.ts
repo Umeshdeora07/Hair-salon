@@ -62,7 +62,9 @@ export interface Salon {
   id: ID;
   _v?: number; // bumped on every write; the server rejects stale writes
   slug: string;
-  ownerPhone: string; // '+91XXXXXXXXXX'. This number logs in as the owner
+  ownerUid: string; // the owner's Google account
+  ownerEmail: string;
+  ownerPhone?: string; // older salons (phone login)
   upiId: string; // salon's own UPI ID for the counter QR, e.g. kingscut@okaxis
   name: string;
   city: string;
@@ -122,6 +124,7 @@ export interface Barber {
   salonId: ID;
   name: string;
   phone: string;
+  email?: string; // Gmail the barber logs in with
   photo?: string;
   serviceIds: ID[];
   commission: number; // %
@@ -156,6 +159,8 @@ export interface Customer {
   notes: string;
   photoConsent: boolean;
   deleted?: boolean;
+  appKey?: string; // secret in the customer's personal link (sent on WhatsApp)
+  selfUid?: string; // set when the customer signed up themselves
   wallet: { paid: number; lots: BonusLot[] };
   reminder: { lastSentAt?: string; lastTemplateId?: ID; unanswered: number };
   firstBillDiscountUsed?: boolean;

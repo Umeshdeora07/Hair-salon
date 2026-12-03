@@ -13,6 +13,7 @@ export function Page({
   children,
   footer,
   hero,
+  wide,
 }: {
   title: ReactNode;
   sub?: ReactNode;
@@ -22,15 +23,19 @@ export function Page({
   footer?: ReactNode;
   /** Colourful header used on home screens (replaces the plain title bar). */
   hero?: ReactNode;
+  /** On a computer screen, lay the cards out in two columns. */
+  wide?: boolean;
 }) {
   if (hero) {
     return (
       <>
         <header className="hero">
-          <h1 className="sr-only">{title}</h1>
-          {hero}
+          <div className="hero-inner">
+            <h1 className="sr-only">{title}</h1>
+            {hero}
+          </div>
         </header>
-        <div className={`content lifted${footer ? ' with-footer' : ''}`}>{children}</div>
+        <div className={`content lifted${wide ? ' dash' : ''}${footer ? ' with-footer' : ''}`}>{children}</div>
         {footer && <div className="footer-bar">{footer}</div>}
       </>
     );

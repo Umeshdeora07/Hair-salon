@@ -212,7 +212,7 @@ function StaffAccount() {
   return (
     <>
       <div className="small muted">
-        +91 {session.phone?.slice(3)} · {tr('Barber', 'बार्बर', 'Barber')}
+        {session.email} · {tr('Barber', 'बार्बर', 'Barber')}
       </div>
       {session.links.length > 1 && (
         <button className="btn block" onClick={() => chooseAnother()}>

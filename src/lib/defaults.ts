@@ -60,7 +60,7 @@ export function slugify(s: string) {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 }
 
-export function newSalon(input: { id: ID; slug: string; name: string; city: string; address: string; ownerName: string; ownerPhone: string; lang: Lang; now: Date }): Salon {
+export function newSalon(input: { id: ID; slug: string; name: string; city: string; address: string; ownerName: string; ownerUid: string; ownerEmail: string; phone: string; lang: Lang; now: Date }): Salon {
   const initials =
     input.name
       .split(/\s+/)
@@ -68,12 +68,13 @@ export function newSalon(input: { id: ID; slug: string; name: string; city: stri
       .map((w) => w[0].toUpperCase())
       .join('')
       .slice(0, 3) || 'SL';
-  const phone10 = input.ownerPhone.replace(/^\+91/, '');
+  const phone10 = input.phone.replace(/\D/g, '').slice(-10);
   return {
     id: input.id,
     _v: 1,
     slug: input.slug,
-    ownerPhone: input.ownerPhone,
+    ownerUid: input.ownerUid,
+    ownerEmail: input.ownerEmail,
     upiId: '',
     name: input.name,
     city: input.city,

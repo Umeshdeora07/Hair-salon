@@ -8,7 +8,7 @@ import { shade, tint } from './lib/util';
 import { Toasts, toast } from './components/ui';
 import type { DB, Role } from './lib/types';
 
-import { ChooseRole, LanguagePicker, PhoneLogin, SetupNeeded, Splash, Welcome } from './screens/auth/Auth';
+import { ChooseRole, GoogleLogin, LanguagePicker, SetupNeeded, Splash, Welcome } from './screens/auth/Auth';
 
 import CustomerHome from './screens/customer/Home';
 import CustomerBook from './screens/customer/Book';
@@ -110,10 +110,19 @@ const NAV: Record<Role, { to: string; match: string[]; icon: typeof Home; label:
   ],
 };
 
-function BottomNav({ role, route }: { role: Role; route: Route }) {
+function BottomNav({ role, route, salonName }: { role: Role; route: Route; salonName: string }) {
   const page = route.seg[1] ?? HOME[role].split('/')[2];
   return (
     <nav className="nav">
+      <div className="nav-brand">
+        <div className="logo" style={{ width: 40, height: 40 }}>
+          <Scissors size={20} />
+        </div>
+        <div className="grow">
+          <div className="bold ellipsis">{salonName}</div>
+          <div className="tiny faint">{role === 'owner' ? tr('', 'मालिक', 'Owner') : role === 'staff' ? tr('', 'बार्बर', 'Barber') : tr('', 'ग्राहक', 'Customer')}</div>
+        </div>
+      </div>
       {NAV[role].map((n) => {
         const on = n.match.includes(page);
         const Icon = n.icon;
@@ -162,14 +171,14 @@ export default function App() {
   let body;
   if (session.status === 'setup') body = <SetupNeeded />;
   else if (!session.langChosen) body = <LanguagePicker />;
-  else if (session.status === 'signedOut') body = <PhoneLogin />;
+  else if (session.status === 'signedOut') body = <GoogleLogin />;
   else if (session.status === 'choose') body = <ChooseRole />;
   else if (session.status === 'noLink') body = <Welcome />;
   else if (session.status === 'ready' && role && route.seg[0] === PREFIX[role])
     body = (
       <>
         <Screen route={route} db={db} role={role} />
-        <BottomNav role={role} route={route} />
+        <BottomNav role={role} route={route} salonName={salon?.name ?? ''} />
       </>
     );
   else body = <Splash />;
