@@ -498,7 +498,7 @@ async function commit(prev: DB, next: DB) {
       errorHandler(
         code === 'permission-denied'
           ? tr('Yeh badlav save nahi hua (permission nahi). Data dobara load ho gaya.', 'यह बदलाव सेव नहीं हुआ (अनुमति नहीं)। डेटा दोबारा लोड हो गया।', 'Not saved (no permission). Data reloaded.')
-          : tr('Save nahi hua — internet check karke dobara try karein', 'सेव नहीं हुआ — इंटरनेट जाँचकर दोबारा करें', 'Not saved — check internet and try again'),
+          : tr('Save nahi hua. Internet check karke dobara try karein', 'सेव नहीं हुआ, इंटरनेट जाँचकर दोबारा करें', 'Not saved. Please check your internet and try again.'),
       );
       return;
     }

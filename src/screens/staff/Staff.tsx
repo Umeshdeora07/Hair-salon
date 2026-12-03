@@ -11,7 +11,7 @@ import { callNext } from '../../lib/actions';
 import { Avatar, Badge, Page, Seg, toast } from '../../components/ui';
 import type { Barber, Bill, DB } from '../../lib/types';
 
-// A barber sees only their own bookings and earnings — never salon totals.
+// A barber sees only their own bookings and earnings. Never salon totals.
 
 function useMe(db: DB): Barber {
   const list = barbersOf(db);
@@ -97,7 +97,7 @@ export function StaffToday() {
             <div key={b.id} className="list-row">
               <div className="bold" style={{ minWidth: 72, fontSize: 17 }}>{fmtTime(b.start)}</div>
               <div className="grow">
-                <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '—'}</div>
+                <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '-'}</div>
                 <div className="sub">{b.serviceIds.map((id) => svc.get(id)?.name).join(', ')}</div>
               </div>
             </div>
@@ -126,7 +126,7 @@ function BillList({ bills, db, commission, now }: { bills: Bill[]; db: DB; commi
         .map((b) => (
           <div key={b.id} className="list-row">
             <div className="grow">
-              <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '—'}</div>
+              <div className="title">{b.customerName ?? cm.get(b.customerId)?.name ?? '-'}</div>
               <div className="sub ellipsis">
                 {fmtDay(b.at, now)} {fmtTime(b.at)} · {b.items.map((i) => i.name).join(' + ')}
               </div>

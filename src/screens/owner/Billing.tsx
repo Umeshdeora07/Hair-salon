@@ -214,7 +214,7 @@ function NewBill({ db, now, route }: { db: DB; now: Date; route: Route }) {
           {digits.length === 10 && !findCustomerByPhone(db, digits) && (
             <div className="card soft">
               <div className="bold row" style={{ gap: 6 }}>
-                <UserPlus size={18} /> {tr('Naya customer — sirf naam daalo', 'नया ग्राहक — सिर्फ़ नाम डालें', 'New customer — just a name')}
+                <UserPlus size={18} /> {tr('Naya customer. Sirf naam daalo', 'नया ग्राहक: सिर्फ़ नाम डालें', 'New customer: just add a name')}
               </div>
               <input className="input" placeholder={tr('Naam', 'नाम', 'Name')} value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />
               <input className="input" placeholder={tr('Referral code (optional)', 'रेफ़रल कोड (वैकल्पिक)', 'Referral code (optional)')} value={newRef} onChange={(e) => setNewRef(e.target.value.toUpperCase())} />
@@ -475,7 +475,7 @@ function NewBill({ db, now, route }: { db: DB; now: Date; route: Route }) {
             <div className="small muted">
               {s.name} · {s.upiId}
             </div>
-            <div className="tiny faint">{tr('Customer kisi bhi UPI app se scan kare. Paisa seedha aapke account mein aayega — phone par check karke "Payment mil gaya" dabaiye.', 'ग्राहक किसी भी UPI ऐप से स्कैन करे। पैसा सीधे आपके खाते में आएगा — फ़ोन पर जाँचकर "भुगतान मिल गया" दबाएँ।', 'Customer scans with any UPI app. Money goes straight to your account — check your phone, then tap "Payment received".')}</div>
+            <div className="tiny faint">{tr('Customer kisi bhi UPI app se scan kare. Paisa seedha aapke account mein aayega. Phone par check karke "Payment mil gaya" dabaiye.', 'ग्राहक किसी भी UPI ऐप से स्कैन करे। पैसा सीधे आपके खाते में आएगा, फ़ोन पर जाँचकर "भुगतान मिल गया" दबाएँ।', 'Customer scans with any UPI app. Money goes straight to your account. Check your phone, then tap "Payment received".')}</div>
           </div>
         ) : (
           <div className="card warnbox">
@@ -526,7 +526,7 @@ function TodayBookings({ db, now }: { db: DB; now: Date }) {
             <div className="row">
               <div className="bold" style={{ fontSize: 20, minWidth: 78 }}>{fmtTime(b.start)}</div>
               <div className="grow">
-                <div className="bold">{c?.name ?? '—'}</div>
+                <div className="bold">{c?.name ?? '-'}</div>
                 <div className="small muted">
                   {b.serviceIds.map((id) => svc.get(id)?.name).join(', ')} · {bm.get(b.barberId)?.name.split(' ')[0]}
                 </div>

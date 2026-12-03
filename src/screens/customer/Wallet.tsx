@@ -42,7 +42,7 @@ export default function CustomerWallet() {
           <div className="bold">
             ⏳ {tr(`${rupee(expiring.amount)} bonus ${fmtDay(expiring.date, now)} expire ho jayega`, `${rupee(expiring.amount)} बोनस ${fmtDay(expiring.date, now)} ख़त्म हो जाएगा`, `${rupee(expiring.amount)} bonus expires ${fmtDay(expiring.date, now)}`)}
           </div>
-          <div className="small">{tr('Usse pehle salon aaiye, bill mein apne aap lag jayega.', 'उससे पहले सैलून आइए, बिल में अपने आप लग जाएगा।', 'Visit before then — it is used on your bill automatically.')}</div>
+          <div className="small">{tr('Usse pehle salon aaiye, bill mein apne aap lag jayega.', 'उससे पहले सैलून आइए, बिल में अपने आप लग जाएगा।', 'Visit before then. It is used on your bill automatically.')}</div>
         </div>
       )}
 
@@ -75,9 +75,9 @@ export default function CustomerWallet() {
       </div>
       <div className="card soft small">
         💳 {tr(
-          'Top-up kaise karein: salon counter par cash ya UPI se pay kijiye — owner usi waqt aapke wallet mein daal dega aur WhatsApp par confirmation aayega.',
-          'टॉप-अप कैसे करें: सैलून काउंटर पर कैश या UPI से भुगतान करें — मालिक उसी समय आपके वॉलेट में डाल देगा और व्हाट्सऐप पर पुष्टि आएगी।',
-          'How to top up: pay at the salon counter by cash or UPI — the owner adds it to your wallet right away and you get a WhatsApp confirmation.',
+          'Top-up kaise karein: salon counter par cash ya UPI se pay kijiye. Owner usi waqt aapke wallet mein daal dega aur WhatsApp par confirmation aayega.',
+          'टॉप-अप कैसे करें: सैलून काउंटर पर कैश या UPI से भुगतान करें, मालिक उसी समय आपके वॉलेट में डाल देगा और व्हाट्सऐप पर पुष्टि आएगी।',
+          'How to top up: pay at the salon counter by cash or UPI. The owner adds it to your wallet right away and you get a WhatsApp confirmation.',
         )}
       </div>
       <div className="small muted row top" style={{ gap: 8 }}>

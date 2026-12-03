@@ -389,7 +389,7 @@ function rewardReferral(d: DB, friend: Customer, at: Date, silent?: boolean) {
   }
   if (rewardsThisMonth(d, referrer.id, at) >= s.referral.monthlyLimit) {
     ref.status = 'visited';
-    ref.note = tr('', 'इस महीने की सीमा पूरी — अगले महीने मिलेगा', 'Monthly limit reached — reward comes next month');
+    ref.note = tr('', 'इस महीने की सीमा पूरी, अगले महीने मिलेगा', 'Monthly limit reached, so the reward will be added next month');
     return;
   }
   grantReferral(d, ref, referrer, at, silent);
@@ -637,7 +637,7 @@ export function createBooking(
   const minutes = serviceMinutes(d, input.serviceIds);
   const day = startOfDay(input.start);
   const slot = freeSlots(d, day, minutes, input.barberId, input.at).find((x) => x.start.getTime() === input.start.getTime());
-  if (!slot) throw new RuleError(tr('', 'यह स्लॉट अब ख़ाली नहीं है, दूसरा चुनें', 'That slot is no longer free, pick another'));
+  if (!slot) throw new RuleError(tr('', 'यह स्लॉट अब ख़ाली नहीं है, दूसरा चुनें', 'That slot was just taken. Please pick another one.'));
   const fav = customerBills(d, c.id)[0]?.barberId;
   const barberId = input.barberId ?? (fav && slot.barberIds.includes(fav) ? fav : slot.barberIds[0]);
   const bk: Booking = {
@@ -800,7 +800,7 @@ export function planReminders(d: DB, now: Date): ReminderPlan[] {
       continue;
     }
     if (c.reminder.unanswered >= s.reminders.maxUnanswered) {
-      plans.push({ ...base, status: 'skip', reason: tr('', `${s.reminders.maxUnanswered} रिमाइंडर का जवाब नहीं — रुक गए`, `No reply to ${s.reminders.maxUnanswered} reminders — stopped`) });
+      plans.push({ ...base, status: 'skip', reason: tr('', `${s.reminders.maxUnanswered} रिमाइंडर का जवाब नहीं, रुक गए`, `Stopped after ${s.reminders.maxUnanswered} reminders with no reply`) });
       continue;
     }
     if (c.reminder.lastSentAt && daysBetween(new Date(c.reminder.lastSentAt), now) < s.reminders.gapDays) {
@@ -832,7 +832,7 @@ export function planReminders(d: DB, now: Date): ReminderPlan[] {
     plans.push({
       ...base,
       status: inWindow ? 'send' : 'scheduled',
-      reason: inWindow ? 'Bhejne ke liye taiyaar' : `Quiet hours — ${fmtDay(sendAt, now)} ${fmtTime(sendAt)} ko jayega`,
+      reason: inWindow ? tr('', 'भेजने के लिए तैयार', 'Ready to send') : tr('', `शांत समय, ${fmtDay(sendAt, now)} ${fmtTime(sendAt)} को जाएगा`, `Quiet hours. Will go ${fmtDay(sendAt, now)} at ${fmtTime(sendAt)}`),
       template: tpl,
       text,
       slot: slot?.start,

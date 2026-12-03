@@ -298,7 +298,7 @@ export default function CustomerBook({ route }: { route: Route }) {
             </div>
           )}
           {slotISO && !slots.some((x) => x.start.toISOString() === slotISO) && (
-            <div className="card warnbox small">{tr('Yeh slot ab khaali nahi — doosra chuniye', 'यह स्लॉट अब ख़ाली नहीं — दूसरा चुनें', 'That slot is no longer free — pick another')}</div>
+            <div className="card warnbox small">{tr('Yeh slot ab khaali nahi. Doosra chuniye', 'यह स्लॉट अब ख़ाली नहीं, दूसरा चुनें', 'That slot was just taken. Please pick another one.')}</div>
           )}
         </>
       )}

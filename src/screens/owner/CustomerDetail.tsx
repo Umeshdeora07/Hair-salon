@@ -78,11 +78,11 @@ export default function OwnerCustomerDetail({ id }: { id: string }) {
         </div>
         <div className="stat">
           <span className="label">{tr('Pasandida barber', 'पसंदीदा बार्बर', 'Favourite barber')}</span>
-          <span className="value" style={{ fontSize: 17 }}>{fav?.name ?? '—'}</span>
+          <span className="value" style={{ fontSize: 17 }}>{fav?.name ?? '-'}</span>
         </div>
         <div className="stat">
           <span className="label">{tr('Agla due', 'अगला ड्यू', 'Next due')}</span>
-          <span className="value" style={{ fontSize: 17 }}>{due ? (due.daysLeft < 0 ? `${-due.daysLeft} ${tr('din late', 'दिन देर', 'days late')}` : fmtDay(due.dueDate, now)) : '—'}</span>
+          <span className="value" style={{ fontSize: 17 }}>{due ? (due.daysLeft < 0 ? `${-due.daysLeft} ${tr('din late', 'दिन देर', 'days late')}` : fmtDay(due.dueDate, now)) : '-'}</span>
         </div>
       </div>
 

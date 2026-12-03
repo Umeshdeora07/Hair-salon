@@ -9,7 +9,7 @@ import { mutate } from '../lib/store';
 import { go } from '../lib/router';
 import { Badge } from './ui';
 
-/** "Complete your look" — like "Complete your meal" on Swiggy. */
+/** "Complete your look". Like "Complete your meal" on Swiggy. */
 export function AddonStrip({ db, selected, onToggle, title }: { db: DB; selected: ID[]; onToggle: (id: ID) => void; title?: string }) {
   const svc = serviceMap(db);
   const main = selected.find((id) => !svc.get(id)?.isAddon) ?? 'svc_haircut';
@@ -88,7 +88,7 @@ const TXN_META: Record<WalletTxn['type'], { icon: typeof Wallet; tone: string; l
   spend: { icon: ArrowUpRight, tone: '', label: () => tr('Bill payment', 'बिल भुगतान', 'Bill payment') },
   referral: { icon: Gift, tone: 'brand', label: () => tr('Referral reward', 'रेफ़रल इनाम', 'Referral reward') },
   refund: { icon: Undo2, tone: 'good', label: () => tr('Refund', 'रिफ़ंड', 'Refund') },
-  reversal: { icon: RotateCcw, tone: 'good', label: () => tr('Bill cancel — wapas', 'बिल रद्द — वापस', 'Bill reversed') },
+  reversal: { icon: RotateCcw, tone: 'good', label: () => tr('Bill cancel. Wapas', 'बिल रद्द, पैसा वापस', 'Bill reversed') },
   birthday: { icon: Cake, tone: 'brand', label: () => tr('Birthday gift', 'जन्मदिन तोहफ़ा', 'Birthday gift') },
   expiry: { icon: Hourglass, tone: 'warn', label: () => tr('Bonus expired', 'बोनस ख़त्म', 'Bonus expired') },
   adjust: { icon: Minus, tone: 'bad', label: () => tr('Adjustment', 'सुधार', 'Adjustment') },
@@ -158,11 +158,11 @@ export function BillReceipt({ db, bill }: { db: DB; bill: Bill }) {
       </div>
       <div className="line small">
         <span>{tr('Customer', 'ग्राहक', 'Customer')}</span>
-        <span>{c?.name ?? '—'}</span>
+        <span>{c?.name ?? '-'}</span>
       </div>
       <div className="line small">
         <span>{tr('Barber', 'बार्बर', 'Barber')}</span>
-        <span>{b?.name ?? '—'}</span>
+        <span>{b?.name ?? '-'}</span>
       </div>
       <div className="hr-dashed" />
       {bill.items.map((i, k) => (

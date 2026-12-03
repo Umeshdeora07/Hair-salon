@@ -199,7 +199,7 @@ export default function CustomerProfile() {
           {tr('Aapka naam, number, history aur photo hata diye jayenge.', 'आपका नाम, नंबर, हिस्ट्री और फ़ोटो हटा दिए जाएँगे।', 'Your name, number, history and photo will be removed.')}
           {bal > 0 && (
             <div className="bold" style={{ marginTop: 6 }}>
-              {tr(`Wallet mein ${rupee(bal)} baaki hai — pehle salon mein use kar lijiye.`, `वॉलेट में ${rupee(bal)} बाक़ी है — पहले सैलून में इस्तेमाल कर लीजिए।`, `${rupee(bal)} is still in your wallet — use it at the salon first.`)}
+              {tr(`Wallet mein ${rupee(bal)} baaki hai. Pehle salon mein use kar lijiye.`, `वॉलेट में ${rupee(bal)} बाक़ी है, पहले सैलून में इस्तेमाल कर लीजिए।`, `${rupee(bal)} is still in your wallet. Use it at the salon first.`)}
             </div>
           )}
         </div>

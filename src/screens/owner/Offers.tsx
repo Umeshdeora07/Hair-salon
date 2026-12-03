@@ -207,7 +207,7 @@ export default function OwnerOffers() {
       {/* Templates */}
       <div className="section-title">{tr('Message templates', 'संदेश टेम्पलेट', 'Message templates')}</div>
       <div className="tiny faint" style={{ marginTop: -6 }}>
-        {tr('Reminder lines ghoomti rehti hain — ek customer ko same line do baar lagataar nahi jaati.', 'रिमाइंडर लाइनें बदलती रहती हैं — एक ग्राहक को एक ही लाइन लगातार दो बार नहीं जाती।', 'Reminder lines rotate — a customer never gets the same line twice in a row.')}
+        {tr('Reminder lines ghoomti rehti hain. Ek customer ko same line do baar lagataar nahi jaati.', 'रिमाइंडर लाइनें बदलती रहती हैं, एक ग्राहक को एक ही लाइन लगातार दो बार नहीं जाती।', 'Reminder lines rotate. A customer never gets the same line twice in a row.')}
       </div>
       <div className="list">
         {templates.map((t) => (

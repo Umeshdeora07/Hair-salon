@@ -108,7 +108,7 @@ export default function OwnerSettings() {
           ))}
           <input type="color" value={s.color} onChange={(e) => set((x) => (x.color = e.target.value))} style={{ width: 44, height: 44, border: 0, background: 'none' }} aria-label="Custom colour" />
         </div>
-        <Field label={tr('UPI ID (counter QR ke liye)', 'UPI ID (काउंटर QR के लिए)', 'UPI ID (for the counter QR)')} hint={tr('Jaise kingscut@okaxis — paisa seedha aapke bank mein', 'जैसे kingscut@okaxis — पैसा सीधे आपके बैंक में', 'e.g. kingscut@okaxis — money goes straight to your bank')}>
+        <Field label={tr('UPI ID (counter QR ke liye)', 'UPI ID (काउंटर QR के लिए)', 'UPI ID (for the counter QR)')} hint={tr('Jaise kingscut@okaxis. Paisa seedha aapke bank mein', 'जैसे kingscut@okaxis. पैसा सीधे आपके बैंक में', 'For example kingscut@okaxis. Payments go straight to your bank.')}>
           <input className="input" value={s.upiId ?? ''} autoCapitalize="none" placeholder="salon@okaxis" onChange={(e) => set((x) => (x.upiId = e.target.value.trim()))} />
         </Field>
         {s.upiId && !/^[\w.-]{2,}@[a-zA-Z]{2,}$/.test(s.upiId) && <div className="small bad">{tr('UPI ID sahi nahi lag rahi', 'UPI ID सही नहीं लग रही', "UPI ID doesn't look right")}</div>}
@@ -271,7 +271,7 @@ export default function OwnerSettings() {
         </Field>
       </Group>
       <div className="tiny faint center">
-        {tr('Wallet pack misaal', 'वॉलेट पैक उदाहरण', 'Wallet pack example')}: {s.walletPacks[0] ? `${rupee(s.walletPacks[0].pay)} → ${rupee(s.walletPacks[0].get)}` : '—'}
+        {tr('Wallet pack misaal', 'वॉलेट पैक उदाहरण', 'Wallet pack example')}: {s.walletPacks[0] ? `${rupee(s.walletPacks[0].pay)} → ${rupee(s.walletPacks[0].get)}` : '-'}
       </div>
     </Page>
   );

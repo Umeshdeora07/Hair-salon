@@ -79,7 +79,7 @@ export default function OwnerStaff() {
               <button className="btn sm" onClick={() => setEdit({ ...b, serviceIds: [...b.serviceIds], attendance: { ...b.attendance } })}>
                 {tr('Badlo', 'बदलें', 'Edit')}
               </button>
-              {!b.phone && <span className="small warn">{tr('Number nahi — login nahi kar payenge', 'नंबर नहीं — लॉगिन नहीं कर पाएँगे', 'No number — cannot log in')}</span>}
+              {!b.phone && <span className="small warn">{tr('Number nahi. Login nahi kar payenge', 'नंबर नहीं, लॉगिन नहीं कर पाएँगे', 'No mobile number, so they can’t log in')}</span>}
             </div>
           </div>
         );

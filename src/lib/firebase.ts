@@ -106,7 +106,7 @@ export function authMessage(e: unknown): string {
   if (!msg) return raw;
   // Firebase's own words (e.g. which setting blocks the SMS) help the owner fix it.
   const detail = raw && !/^Error \(auth\/[\w-]+\)\.?$/.test(raw) ? raw : code;
-  return `${msg} — ${detail}`;
+  return `${msg} (${detail})`;
 }
 
 function friendly(code: string): string | undefined {
@@ -118,6 +118,6 @@ function friendly(code: string): string | undefined {
   if (code.includes('too-many-requests') || code.includes('quota-exceeded')) return tr('Bahut baar try hua, thodi der baad try karein', 'बहुत बार कोशिश हुई, थोड़ी देर बाद करें', 'Too many tries, please wait and retry');
   if (code.includes('network')) return tr('Internet check karein', 'इंटरनेट जाँचें', 'Check your internet');
   if (code.includes('unauthorized-domain')) return tr('Yeh website Firebase mein allowed nahi hai (Authentication → Settings → Authorized domains)', 'यह वेबसाइट Firebase में अनुमत नहीं है (Authentication → Settings → Authorized domains)', 'This website is not allowed in Firebase (Authentication → Settings → Authorized domains)');
-  if (code.includes('captcha') || code.includes('app-credential') || code.includes('app-not-authorized')) return tr('Robot-check fail hua — page refresh karke dobara try karein', 'रोबोट-जाँच विफल — पेज रीफ़्रेश करके दोबारा करें', 'Robot check failed — refresh the page and try again');
+  if (code.includes('captcha') || code.includes('app-credential') || code.includes('app-not-authorized')) return tr('Robot-check fail hua. Page refresh karke dobara try karein', 'रोबोट-जाँच विफल, पेज रीफ़्रेश करके दोबारा करें', 'The robot check didn’t work. Refresh the page and try again.');
   return undefined;
 }

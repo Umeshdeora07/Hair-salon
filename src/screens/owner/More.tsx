@@ -20,7 +20,7 @@ export default function OwnerMore() {
   const link = appLink(db);
 
   const items = [
-    { to: '/o/staff', icon: UserCog, title: tr('Staff / barbers', 'स्टाफ़ / बार्बर', 'Staff / barbers'), sub: tr('Number jodo — barber usi se login karega', 'नंबर जोड़ें — बार्बर उसी से लॉगिन करेगा', 'Add their number — they log in with it') },
+    { to: '/o/staff', icon: UserCog, title: tr('Staff / barbers', 'स्टाफ़ / बार्बर', 'Staff / barbers'), sub: tr('Number jodo. Barber usi se login karega', 'नंबर जोड़ें, बार्बर उसी से लॉगिन करेगा', 'Add their number. They log in with it') },
     { to: '/o/offers', icon: Megaphone, title: tr('Offers aur messages', 'ऑफ़र और संदेश', 'Offers & messages'), sub: tr('Happy hours, festival, birthday, win-back, templates', 'हैप्पी ऑवर, त्योहार, जन्मदिन, वापसी, टेम्पलेट', 'Happy hours, festivals, birthdays, win-back, templates') },
     { to: '/o/reminders', icon: BellRing, title: tr('Reminders', 'रिमाइंडर', 'Reminders'), sub: tr(`${dueCount} customers ko aaj reminder ja sakta hai`, `${dueCount} ग्राहकों को आज रिमाइंडर जा सकता है`, `${dueCount} customers can get a reminder today`) },
     { to: '/o/outbox', icon: MessageSquare, title: tr('WhatsApp outbox', 'व्हाट्सऐप आउटबॉक्स', 'WhatsApp outbox'), sub: queued ? tr(`${queued} message bhejne baaki`, `${queued} संदेश भेजने बाक़ी`, `${queued} to send`) : tr('Sab bhej diye', 'सब भेज दिए', 'All sent') },

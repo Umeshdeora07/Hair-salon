@@ -62,7 +62,7 @@ export interface Salon {
   id: ID;
   _v?: number; // bumped on every write; the server rejects stale writes
   slug: string;
-  ownerPhone: string; // '+91XXXXXXXXXX' — this number logs in as the owner
+  ownerPhone: string; // '+91XXXXXXXXXX'. This number logs in as the owner
   upiId: string; // salon's own UPI ID for the counter QR, e.g. kingscut@okaxis
   name: string;
   city: string;

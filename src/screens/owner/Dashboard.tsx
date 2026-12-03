@@ -443,7 +443,7 @@ export default function OwnerDashboard() {
               <span style={{ width: 84, textAlign: 'right' }} className={lastProfit.profit >= 0 ? 'good' : 'bad'}>{rupee(lastProfit.profit)}</span>
             </span>
           </div>
-          {now.getDate() <= 7 && <div className="tiny faint">{tr('Mahina abhi shuru hua hai — kiraya pehle din jud jata hai', 'महीना अभी शुरू हुआ है — किराया पहले दिन जुड़ जाता है', 'The month has just started — rent is booked on day 1')}</div>}
+          {now.getDate() <= 7 && <div className="tiny faint">{tr('Mahina abhi shuru hua hai. Kiraya pehle din jud jata hai', 'महीना अभी शुरू हुआ है, किराया पहले दिन जुड़ जाता है', 'The month has just started and rent is added on the 1st.')}</div>}
         </div>
       </div>
 

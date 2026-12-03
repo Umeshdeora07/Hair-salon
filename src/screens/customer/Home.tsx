@@ -286,7 +286,7 @@ export default function CustomerHome() {
               <div className="bold" style={{ fontSize: 18 }}>
                 {fmtHour(hh.startHour)}–{fmtHour(hh.endHour)}: {hh.percent}% off 😎
               </div>
-              <div className="small muted">{tr('Dopahar salon khaali hai — line nahi lagegi', 'दोपहर सैलून ख़ाली है — लाइन नहीं लगेगी', 'Quiet afternoon — no waiting')}</div>
+              <div className="small muted">{tr('Dopahar salon khaali hai. Line nahi lagegi', 'दोपहर सैलून ख़ाली है, लाइन नहीं लगेगी', 'Afternoons are quiet, so there’s no waiting')}</div>
             </div>
           )}
           {offers.map((o) => (

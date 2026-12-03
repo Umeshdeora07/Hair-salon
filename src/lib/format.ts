@@ -2,7 +2,7 @@ import { tr } from './i18n';
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
 
-/** ₹1,23,456 — Indian digit grouping. */
+/** ₹1,23,456. Indian digit grouping. */
 export const rupee = (n: number) => (n < 0 ? '−₹' : '₹') + inr.format(Math.round(Math.abs(n)));
 export const num = (n: number) => inr.format(Math.round(n));
 

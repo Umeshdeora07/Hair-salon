@@ -160,7 +160,7 @@ export function PhoneLogin() {
   };
 
   return (
-    <Shell card title={tr('Mobile number se login', 'मोबाइल नंबर से लॉगिन', 'Log in with your mobile number')} sub={tr('Owner, barber ya customer — sab apne number se. App apne aap sahi screen kholega.', 'मालिक, बार्बर या ग्राहक — सब अपने नंबर से। ऐप अपने आप सही स्क्रीन खोलेगा।', 'Owner, barber or customer — everyone uses their own number. The app opens the right screen by itself.')}>
+    <Shell card title={tr('Mobile number se login', 'मोबाइल नंबर से लॉगिन', 'Log in with your mobile number')} sub={tr('Owner, barber ya customer. Sab apne number se. App apne aap sahi screen kholega.', 'मालिक, बार्बर या ग्राहक, सब अपने नंबर से। ऐप अपने आप सही स्क्रीन खोलेगा।', 'Owners, barbers and customers all log in with their own number, and the app opens the right screen.')}>
       <SalonBadge />
       {!conf ? (
         <>
@@ -455,7 +455,7 @@ function RegisterSalon({ onCancel }: { onCancel: () => void }) {
   return (
     <div className="card">
       <div className="bold" style={{ fontSize: 18 }}>{tr('Apna salon register karo', 'अपना सैलून रजिस्टर करें', 'Register your salon')}</div>
-      <div className="small muted">{tr('Yeh number salon ka owner hoga. Services aur rate pehle se bhare milenge — baad mein badal sakte ho.', 'यह नंबर सैलून का मालिक होगा। सर्विस और रेट पहले से भरे मिलेंगे — बाद में बदल सकते हैं।', 'This number becomes the owner. Services and prices come pre-filled — change them any time.')}</div>
+      <div className="small muted">{tr('Yeh number salon ka owner hoga. Services aur rate pehle se bhare milenge. Baad mein badal sakte ho.', 'यह नंबर सैलून का मालिक होगा। सर्विस और रेट पहले से भरे मिलेंगे, बाद में बदल सकते हैं।', 'This number becomes the owner. Services and prices come pre-filled. Change them any time.')}</div>
       <Field label={tr('Salon ka naam', 'सैलून का नाम', 'Salon name')}>
         <input id="reg-name" className="input" value={name} onChange={(e) => setName(e.target.value)} />
       </Field>

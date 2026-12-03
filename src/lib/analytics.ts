@@ -161,7 +161,7 @@ export function busyHours(d: DB, bills: Bill[]) {
   return { days, hours, grid, max };
 }
 
-/** Quietest 3-hour weekday window — where a happy hour would help most. */
+/** Quietest 3-hour weekday window. Where a happy hour would help most. */
 export function quietestWindow(bh: ReturnType<typeof busyHours>) {
   let best = { day: 1, start: bh.hours[0], value: Infinity };
   bh.grid.forEach((row, r) => {

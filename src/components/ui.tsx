@@ -164,7 +164,7 @@ export function Stars({ value, onChange, size = 34 }: { value: number; onChange?
 }
 
 export function Delta({ pct, dark }: { pct: number | null; dark?: boolean }) {
-  if (pct === null) return <span className="delta" style={{ opacity: 0.8 }}>— {tr('naya', 'नया', 'new')}</span>;
+  if (pct === null) return <span className="delta" style={{ opacity: 0.8 }}>{tr('naya', 'नया', 'New')}</span>;
   const up = pct >= 0;
   return (
     <span className="delta" style={dark ? undefined : { color: up ? 'var(--good)' : 'var(--bad)' }}>
